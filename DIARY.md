@@ -653,3 +653,21 @@ Vault privato: `github.com/francescobianco/philips-spf4628-vault`
   `scripts/make-clock.py --style=classic|smooth` scrive
   `emulator/custom/sveglia-classic.swf` / `sveglia-smooth.swf`.
   Per ora il proprietario usa la **classic**.
+- **Smooth rifatta sullo zero classic** (correzione di un mio errore). Avevo
+  sostituito anche lo zero con archi di cerchio, perdendo il riferimento. Lo
+  zero classic non è fatto di cerchi: ogni angolo è una quadratica con il
+  controllo nell'angolo di un quadrato 50x50, più piena di un arco.
+  Ora nella smooth:
+  - lo zero è identico alla classic;
+  - ogni curva delle altre cifre è uno dei suoi angoli, specchiato o
+    spostato, oppure un pezzo esatto tagliato con de Casteljau;
+  - le "pance" sono zeri senza lati dritti (4 angoli, alte 100);
+  - le code sono metà esatte degli angoli: finiscono in (12,5; 167,5).
+    Prima finivano in (18,75; 167,5), un'altra piccola distorsione;
+  - il 3: le due pance si incrociano in (84,7; 90), punto calcolato, e lì le
+    curve vengono tagliate;
+  - l'8 resta quello classic.
+- Fase di verifica: `--guide` disegna lo zero classic in rosso sopra
+  2 3 5 6 9 (nello sprite delle cifre). Il `sveglia-smooth.swf` dell'emulatore
+  è costruito con la guida; dove le curve combaciano il rosso sparisce sotto
+  il bianco.

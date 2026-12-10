@@ -12,9 +12,10 @@ text lines use the device font "_sans".
 
 No Flash compiler is needed: this script writes the SWF tags and the AVM1
 bytecode directly.
-Usage: scripts/make-clock.py [--style=classic|smooth] [OUT]
+Usage: scripts/make-clock.py [--style=classic|smooth] [--guide] [OUT]
   classic  the first digits, drawn by eye (default)
-  smooth   every curve a true arc of the zero's two circles
+  smooth   every curve a corner of the classic zero, or an exact piece of one
+  --guide  (smooth) draw the classic zero in red over 2 3 5 6 9, to check the fit
 """
 import struct
 import sys
@@ -139,25 +140,92 @@ def stroke_shape(cid, paths, width_px, rgb, scale):
     return tag(2, struct.pack("<H", cid) + bounds + bytes([0]) + body_styles + b2.bytes() + rec.bytes())
 
 
-# Digits on a 100 x 180 grid, geometric and thin. Every curve is an arc of the
-# zero's circles (radius 50, centres (50,50) above and (50,130) below); tails
-# stop 45 degrees into the arc.
-TOP_C, BOT_C = (50, 50, 50), (50, 130, 50)
+# "smooth": built on the classic zero, which is the reference. Every curve is
+# one of the zero's corners (a quadratic with its control point in the corner of
+# a 50 x 50 box), mirrored or moved, or an exact piece of one cut with de
+# Casteljau, so it lies on the same curve. No circles, nothing squeezed.
+def lerp(a, b, t): return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+
+
+def qpoint(p0, c, p1, t): return lerp(lerp(p0, c, t), lerp(c, p1, t), t)
+
+
+def qsplit(p0, c, p1, t):
+    """The two exact halves of a quadratic at t, as (p0, c, m) and (m, c, p1)."""
+    m = qpoint(p0, c, p1, t)
+    return (p0, lerp(p0, c, t), m), (m, lerp(c, p1, t), p1)
+
+
+def Q(p0, c, p1): return ("Q", *c, *p1)
+
+
+def corner(x, y, sx, sy):
+    """Zero corner whose box corner is (x, y); it starts 50 away along y and
+    ends 50 away along x (sx, sy = +1/-1: direction into the digit)."""
+    return (x, y + 50 * sy), (x, y), (x + 50 * sx, y)
+
+
+# the zero's four corners, as in the classic digit
+Z_TL = ((0, 50), (0, 0), (50, 0))
+Z_TR = ((50, 0), (100, 0), (100, 50))
+Z_BR = ((100, 130), (100, 180), (50, 180))
+Z_BL = ((50, 180), (0, 180), (0, 130))
+TAIL_BL = qsplit(*Z_BL, 0.5)[0]                    # (50,180) -> (12.5,167.5)
+TAIL_TL = qsplit(*Z_TL, 0.5)[1]                    # (12.5,12.5) -> (50,0)
+TAIL_TR = qsplit(*Z_TR, 0.5)[0]                    # (50,0) -> (87.5,12.5)
+# a bowl is a zero without straight sides: 4 corners, 100 tall
+UP_BR = ((100, 50), (100, 100), (50, 100))         # lower-right corner of the upper bowl
+UP_BL = ((50, 100), (0, 100), (0, 50))
+LO_TL = ((0, 130), (0, 80), (50, 80))              # upper corners of the lower bowl
+LO_TR = ((50, 80), (100, 80), (100, 130))
+
+
+def crossing(a, b):
+    """t on a and u on b where two quadratics meet (coarse grid, then refine)."""
+    best = None
+    for i in range(201):
+        for j in range(201):
+            d = qpoint(*a, i / 200); e = qpoint(*b, j / 200)
+            dd = (d[0] - e[0]) ** 2 + (d[1] - e[1]) ** 2
+            if best is None or dd < best[0]: best = (dd, i / 200, j / 200)
+    _, t, u = best
+    h = 1 / 200
+    for _ in range(40):
+        h /= 2
+        cand = [(t + dt, u + du) for dt in (-h, 0, h) for du in (-h, 0, h)]
+        t, u = min(cand, key=lambda tu: sum((x - y) ** 2 for x, y in zip(qpoint(*a, tu[0]), qpoint(*b, tu[1]))))
+    return t, u
+
+
+T3, U3 = crossing(UP_BR, LO_TR)
+UP_BR_3 = qsplit(*UP_BR, T3)[0]                    # upper bowl down to the waist
+LO_TR_3 = qsplit(*LO_TR, U3)[1]                    # lower bowl from the waist
+WAIST = UP_BR_3[2]
+TWO_DIAG = qsplit(*UP_BR, 0.5)[0]                  # (100,50) -> (87.5,87.5)
+FIVE_JOIN = qsplit(*LO_TL, 0.5)[1]                 # (12.5,92.5) -> (50,80)
+
+
+def M(p): return ("M", *p)
+def L(p): return ("L", *p)
+
+
 SMOOTH = {
-    0: [[("M", 50, 0), ("A", *TOP_C, 270, 360), ("L", 100, 130), ("A", *BOT_C, 0, 180),
-         ("L", 0, 50), ("A", *TOP_C, 180, 270)]],
+    0: [[M(Z_TR[0]), Q(*Z_TR), L(Z_BR[0]), Q(*Z_BR), Q(*Z_BL), L(Z_TL[0]), Q(*Z_TL)]],
     1: [[("M", 28, 28), ("L", 62, 0), ("L", 62, 180)]],
-    2: [[("A", *TOP_C, 225, 405), ("L", 0, 180), ("L", 100, 180)]],
-    # 3: the two circles cross at (80, 90) (53.13 degrees); a middle arm joins them
-    3: [[("A", *TOP_C, 225, 413.13), ("L", 44, 90)],
-        [("A", *BOT_C, -53.13, 135)]],
+    2: [[M(TAIL_TL[0]), Q(*TAIL_TL), Q(*Z_TR), Q(*TWO_DIAG), ("L", 0, 180), ("L", 100, 180)]],
+    3: [[M(TAIL_TL[0]), Q(*TAIL_TL), Q(*Z_TR), Q(*UP_BR_3), ("L", 44, WAIST[1])],
+        [M(LO_TR_3[0]), Q(*LO_TR_3), Q(*Z_BR), Q(*TAIL_BL)]],
     4: [[("M", 74, 180), ("L", 74, 0), ("L", 0, 124), ("L", 100, 124)]],
-    5: [[("M", 92, 0), ("L", 14.64, 0), ("L", 14.64, 94.64), ("A", *BOT_C, 225, 495)]],
-    6: [[("A", *BOT_C, 180, 540), ("L", 0, 50), ("A", *TOP_C, 180, 315)]],
+    5: [[("M", 92, 0), ("L", FIVE_JOIN[0][0], 0), L(FIVE_JOIN[0]), Q(*FIVE_JOIN), Q(*LO_TR),
+         Q(*Z_BR), Q(*TAIL_BL)]],
+    6: [[M(Z_BL[2]), Q(*Z_BL[::-1]), Q(*Z_BR[::-1]), Q(*LO_TR[::-1]), Q(*LO_TL[::-1]),
+         L(Z_TL[0]), Q(*Z_TL), Q(*TAIL_TR)]],
     7: [[("M", 0, 0), ("L", 100, 0), ("L", 36, 180)]],
-    8: [[("A", 50, 42, 42, 90, 450), ("A", 50, 132, 48, 270, 630)]],
-    9: [[("A", *TOP_C, 0, -360), ("L", 100, 130), ("A", *BOT_C, 0, 135)]],
+    8: None,                                       # filled from classic below
+    9: [[M(Z_TR[2]), Q(*Z_TR[::-1]), Q(*Z_TL[::-1]), Q(*UP_BL[::-1]), Q(*UP_BR[::-1]),
+         L(Z_BR[0]), Q(*Z_BR), Q(*TAIL_BL)]],
 }
+GUIDED = (2, 3, 5, 6, 9)                           # digits drawn with the zero on top (--guide)
 
 
 # "classic": the first design, one quadratic per curve, drawn by eye
@@ -184,6 +252,7 @@ CLASSIC = {
          ("Q", 100, 102, 100, 52)]],
 }
 
+SMOOTH[8] = CLASSIC[8]
 STYLES = {"classic": CLASSIC, "smooth": SMOOTH}
 
 
@@ -276,9 +345,18 @@ WHITE, GREY = (242, 242, 240), (60, 60, 60)
 tags = [tag(69, struct.pack("<I", 0)), tag(9, bytes([0, 0, 0]))]
 for d, paths in STYLES[STYLE].items():
     tags.append(stroke_shape(1 + d, paths, STROKE, WHITE, S))
-sprite = [tag(12, stop), tag(26, bytes([0x02]) + struct.pack("<HH", 1, 1)), tag(1)]
-for d in range(1, 10):
-    sprite += [tag(26, bytes([0x03]) + struct.pack("<HH", 1, 1 + d)), tag(1)]
+GUIDE = "--guide" in sys.argv and STYLE == "smooth"
+if GUIDE:   # the classic zero in red, drawn over the digits being checked
+    tags.append(stroke_shape(24, CLASSIC[0], 1.5, (235, 60, 50), S))
+sprite = [tag(12, stop)]
+shown = False
+for d in range(10):
+    sprite.append(tag(26, bytes([0x02 if d == 0 else 0x03]) + struct.pack("<HH", 1, 1 + d)))
+    want = GUIDE and d in GUIDED
+    if want and not shown: sprite.append(tag(26, bytes([0x02]) + struct.pack("<HH", 2, 24)))
+    if shown and not want: sprite.append(tag(28, struct.pack("<H", 2)))
+    shown = want
+    sprite.append(tag(1))
 sprite.append(tag(0))
 tags.append(tag(39, struct.pack("<HH", 20, 10) + b"".join(sprite)))
 tags.append(stroke_shape(21, [dot(0, 62, 2.5), dot(0, 118, 2.5)], 6, WHITE, S))
