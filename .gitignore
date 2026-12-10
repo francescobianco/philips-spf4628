@@ -29,3 +29,9 @@ Homestead.json
 .env.production
 .phpactor.json
 auth.json
+
+# frame memory images made by diagnose.sh: personal photos, never commit
+backups/
+
+# IDE settings
+.idea/

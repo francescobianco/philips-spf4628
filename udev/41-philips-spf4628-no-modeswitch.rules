@@ -1,0 +1,7 @@
+# Philips SPF4628 photo frame (Actions Micro chip, 1de1:1101, "ARTEK UDISK").
+# usb_modeswitch mistakes it for a Philips PicoPix 1020 projector, which has
+# the same USB ID: it sends a vendor SCSI command, detaches usb-storage, and
+# the frame's memory never appears as a disk.
+# This rule runs after 40-usb_modeswitch.rules and clears its RUN action,
+# matching only the frame (by its strings) so real projectors still switch.
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="1de1", ATTR{idProduct}=="1101", ATTR{manufacturer}=="ARTEK", ATTR{product}=="UDISK", RUN=""
