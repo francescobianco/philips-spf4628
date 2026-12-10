@@ -1,0 +1,71 @@
+[22:41:28] adfu write test: node=/dev/sg1 lba=65536 count=32 ref=firmware/originals/spf4628/lfi-20261210T211130Z.bin
+[22:41:29] reference md5 376477a4285fefd47039ccc2be772cdc
+[22:41:29]   sg_raw -s 4 -i /tmp/tmp.qkrbeOCKEy/lba /dev/sg1 b0 00 00 00 00 00 00 04 00 0b 00 00
+    SCSI Status: Good 
+    
+[22:41:29]   sg_raw -r 16384 -o /tmp/tmp.qkrbeOCKEy/pre1 /dev/sg1 b0 00 00 00 00 00 00 20 00 0a 00 00
+    SCSI Status: Good 
+    
+    Writing 16384 bytes of data to /tmp/tmp.qkrbeOCKEy/pre1
+[22:41:29] read 1 before: md5 376477a4285fefd47039ccc2be772cdc
+[22:41:29]   sg_raw -s 4 -i /tmp/tmp.qkrbeOCKEy/lba /dev/sg1 b0 00 00 00 00 00 00 04 00 0b 00 00
+    SCSI Status: Good 
+    
+[22:41:29]   sg_raw -r 16384 -o /tmp/tmp.qkrbeOCKEy/pre2 /dev/sg1 b0 00 00 00 00 00 00 20 00 0a 00 00
+    SCSI Status: Good 
+    
+    Writing 16384 bytes of data to /tmp/tmp.qkrbeOCKEy/pre2
+[22:41:29] read 2 before: md5 376477a4285fefd47039ccc2be772cdc
+[22:41:29]   sg_raw -s 4 -i /tmp/tmp.qkrbeOCKEy/lba /dev/sg1 b0 00 00 00 00 00 00 04 00 0b 00 00
+    SCSI Status: Good 
+    
+[22:41:29]   sg_raw -r 16384 -o /tmp/tmp.qkrbeOCKEy/pre3 /dev/sg1 b0 00 00 00 00 00 00 20 00 0a 00 00
+    SCSI Status: Good 
+    
+    Writing 16384 bytes of data to /tmp/tmp.qkrbeOCKEy/pre3
+[22:41:29] read 3 before: md5 376477a4285fefd47039ccc2be772cdc
+[22:41:29] CB (enter update mode)
+[22:41:29]   sg_raw -r 2 -o /tmp/tmp.qkrbeOCKEy/cb /dev/sg1 cb 00 00 00 00 00 00 00 00 00 00 00
+    SCSI Status: Good 
+    
+    Writing 2 bytes of data to /tmp/tmp.qkrbeOCKEy/cb
+[22:41:29] CB reply: ff00
+[22:41:29] B0 09 (write start sector 65536) + B0 08 (32 sectors, identical data)
+[22:41:29]   sg_raw -s 4 -i /tmp/tmp.qkrbeOCKEy/lba /dev/sg1 b0 00 00 00 00 00 00 04 00 09 00 00
+    SCSI Status: Good 
+    
+[22:41:29]   sg_raw -s 16384 -i /tmp/tmp.qkrbeOCKEy/ref /dev/sg1 b0 00 00 00 00 00 00 20 00 08 00 00
+    SCSI Status: Good 
+    
+[22:41:29] B0 08 exit 0
+[22:41:29] B0 01 (flush, leave update mode, no reboot)
+[22:41:29]   sg_raw /dev/sg1 b0 00 00 00 00 00 00 00 00 01 00 00
+    SCSI Status: Good 
+    
+[22:41:29] B0 01 exit 0
+[22:41:30]   sg_raw -s 4 -i /tmp/tmp.qkrbeOCKEy/lba /dev/sg1 b0 00 00 00 00 00 00 04 00 0b 00 00
+    SCSI Status: Good 
+    
+[22:41:30]   sg_raw -r 16384 -o /tmp/tmp.qkrbeOCKEy/post1 /dev/sg1 b0 00 00 00 00 00 00 20 00 0a 00 00
+    SCSI Status: Good 
+    
+    Writing 16384 bytes of data to /tmp/tmp.qkrbeOCKEy/post1
+[22:41:30] read 1 after: identical
+[22:41:30]   sg_raw -s 4 -i /tmp/tmp.qkrbeOCKEy/lba /dev/sg1 b0 00 00 00 00 00 00 04 00 0b 00 00
+    SCSI Status: Good 
+    
+[22:41:30]   sg_raw -r 16384 -o /tmp/tmp.qkrbeOCKEy/post2 /dev/sg1 b0 00 00 00 00 00 00 20 00 0a 00 00
+    SCSI Status: Good 
+    
+    Writing 16384 bytes of data to /tmp/tmp.qkrbeOCKEy/post2
+[22:41:30] read 2 after: identical
+[22:41:30]   sg_raw -s 4 -i /tmp/tmp.qkrbeOCKEy/lba /dev/sg1 b0 00 00 00 00 00 00 04 00 0b 00 00
+    SCSI Status: Good 
+    
+[22:41:30]   sg_raw -r 16384 -o /tmp/tmp.qkrbeOCKEy/post3 /dev/sg1 b0 00 00 00 00 00 00 20 00 0a 00 00
+    SCSI Status: Good 
+    
+    Writing 16384 bytes of data to /tmp/tmp.qkrbeOCKEy/post3
+[22:41:30] read 3 after: identical
+[22:41:30] TEST UNIT READY ok
+[22:41:30] RESULT: write path works, content unchanged

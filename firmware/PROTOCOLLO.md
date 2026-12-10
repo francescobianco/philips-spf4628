@@ -316,3 +316,13 @@ Non si sa ancora se il BREC ripieghi sulle copie 2 o 3 quando la 1 è rovinata, 
 entrare in modalità di ripristino ADFU del BREC: sono i due punti aperti del rischio.
 Primo collaudo a rischio quasi nullo: riscrivere **un settore della copia 3 con il suo
 contenuto identico**, rileggerlo e chiudere con B0 1.
+
+### Collaudo della scrittura (2026-12-10 22:41 UTC, `logs/adfu-write-20261210T214128Z.log`)
+
+`scripts/adfu-write-test.sh` (accetta solo blocchi di ≤32 settori allineati nella copia 3
+e scrive solo dati uguali a quelli che la cornice restituisce): settori 65536–65567 letti tre
+volte (uguali al dump), CB → `ff 00`, B0 09 + B0 08 (16 KiB) → esito positivo, B0 01 →
+esito positivo, tre riletture identiche, TEST UNIT READY ok. Dopo il collaudo il settore 0 del
+disco foto coincide con il backup e il kernel non ha registrato nulla. **Limite**: con dati
+identici non si distingue una scrittura avvenuta da una ignorata. La prova vera è scrivere un
+contenuto diverso nella copia 3 (che il caricatore non usa), rileggerlo e poi ripristinare.

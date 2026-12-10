@@ -391,6 +391,13 @@ via la disposizione della NAND non viene ricalcolata, quindi foto e impostazioni
 errori di scrittura però non arrivano al PC: ogni blocco va riletto. Procedura e rischi in
 [PROTOCOLLO](firmware/PROTOCOLLO.md#scrittura-via-usb-adfu-b0-sulla-cornice-fsgdrv-ghidra-2026-12-10).
 
+### Primo collaudo di scrittura (22:41 UTC)
+
+Riscritti via USB 32 settori della copia 3 (65536–65567) con il loro stesso contenuto:
+tutti i comandi sono stati accettati, le riletture tornano identiche, la cornice risponde e il disco
+foto è intatto. Con dati identici però non è ancora provato che la scrittura sia
+avvenuta davvero. Prossima prova: un contenuto diverso nella copia 3, poi il ripristino.
+
 ## Prossimi passi concreti
 
 **Fisici (solo in ufficio, davanti alla cornice):**
