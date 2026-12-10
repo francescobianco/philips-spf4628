@@ -368,6 +368,19 @@ solo se cambia il suo offset. Possiamo quindi costruire un `Philips_SPF46x8e.BIN
 la sola voce `FIRM`, contenente il firmware patchato, senza toccare il bootloader.
 Dettagli in [PROTOCOLLO](firmware/PROTOCOLLO.md#aggiornamento-da-sd-formato-del-file-e-procedura-ghidra-2026-12-10).
 
+### File d'aggiornamento di prova e un ostacolo (22:00 UTC circa)
+
+I tre dubbi sono chiariti (dettagli in PROTOCOLLO). Senza le voci MBREC/BREC il bootloader
+non viene toccato. `scripts/make-upgrade.py` costruisce e verifica un
+`Philips_SPF46x8e.BIN` con il firmware originale (non mandato alla cornice). Il contenitore è
+valido, ma `UPGRADE.DRV` **ricalcola la disposizione della NAND** arrotondando
+le aree al blocco della NAND. L'area utente attuale (33808 settori) non è
+allineata a nessun blocco realistico, quindi qualsiasi aggiornamento da SD sposterebbe il disco
+foto, lo **formatterebbe** e svuoterebbe l'area delle impostazioni. Le foto sono già
+salvate in `backups/`, ma il rischio sull'area utente non è misurato. L'alternativa che
+conserva la disposizione è scrivere le sole tre copie del firmware via ADFU
+(B0 9 + 8), che va studiata in `g_file_storage.ko` e nel BREC.
+
 ## Prossimi passi concreti
 
 **Fisici (solo in ufficio, davanti alla cornice):**

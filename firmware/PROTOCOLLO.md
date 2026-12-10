@@ -234,3 +234,37 @@ Rischi da chiarire prima di scrivere: semantica esatta dei campi della voce FIRM
 (offset/size/address), confronto `0x3038304e`/`0x3039304e` ('N080'/'N090')
 in Write_Image, comportamento a voce MBREC/BREC assente, via di ripristino
 (ADFU via USB funziona in lettura; la scrittura passa da MBREC/BREC che resterebbero intatti).
+
+### I tre punti chiariti e il file di prova (2026-12-10, sera)
+
+1. **Voce FIRM** (`FUN_05201f68`): +0x10 offset nel file, +0x14 *size* (usata solo
+   per calcolare Scodecap), +0x18 byte da scrivere (0 = size). Le voci si cercano
+   per i primi 4 byte (`FUN_05200874`), mbrec/brec per tipo = BootDiskType (`F648`)
+   più nome (`FUN_052009d8`), 32 posizioni da 0x20 byte.
+2. **`N080`/`N090`** sono altri tipi di disco di avvio (BootDiskType): per loro il
+   blocco è fisso a 4 KiB e il BREC si scrive una volta sola. Sul nostro `F648` il blocco
+   viene dalla tabella NAND (byte 5 in KiB, o per i chip ≥2 GB pagine×settori×512).
+3. **MBREC/BREC assenti**: `Write_MBREC` e `Write_BREC` restituiscono 1 con «Item is
+   not found» **prima di qualsiasi scrittura**. Il main registra l'errore e
+   prosegue con Write_Image. Bootloader intatto: confermato.
+
+**Ostacolo trovato: l'aggiornamento ricalcola la disposizione della NAND.**
+`FUN_0520168c` riscrive le capacità nell'intestazione LFI prima di scriverla:
+Scodecap/Scodebak/Liccap = size FIRM arrotondata al blocco; Micap e Dspcap =
+para1 della voce `UDAT` arrotondato; Autocap = dimensione `ISO`; Ucodecap = il resto.
+`FUN_05201c0c` calcola l'offset del disco foto attuale come somma delle capacità
+(0 se il checksum dell'intestazione è sbagliato). Se il nuovo differisce,
+**azzera il primo settore del disco foto** («Writing format udisk»).
+La cornice oggi ha Micap = Dspcap = 33808 settori = 2^4 × 2113: allineato
+solo a blocchi ≤ 8 KiB. Una NAND MLC del 2011 ha blocchi da 128 KiB in su, quindi
+**nessun file accettato da questo `UPGRADE.DRV` può conservare la disposizione**:
+l'offset si sposta di qualche centinaio o migliaio di settori, il disco foto
+viene formattato e l'area utente (Micap, `C:` con impostazioni e promemoria) resta
+vuota. La disposizione attuale l'ha fatta un altro strumento, probabilmente quello di fabbrica via ADFU.
+
+`scripts/make-upgrade.py` costruisce il contenitore (CHECKSUM + FIRM, con
+`--ref` anche UDAT di dimensione 0 per tentare di conservare la disposizione) e lo verifica
+rifacendo i controlli e il ricalcolo di `UPGRADE.DRV` per blocchi da 16 KiB a
+2 MiB. Il file ufficiale del PPX2340 passa la verifica. Il file di prova con il firmware originale
+(`Philips_SPF46x8e-stock-test.BIN`, hash nel manifest) è valido come contenitore, ma la
+simulazione dice «photo disk FORMATTED» per ogni dimensione di blocco.
