@@ -161,6 +161,6 @@ espone: settore 0 = intestazione LFI. La sequenza 11 → 10 è quindi una
 **lettura del firmware** senza scritture. `probe.sh` oggi supporta solo la
 fase IN: per il sub 11 serve aggiungere una fase OUT (`sg_raw -s 4 -i FILE`).
 
-Primo test proposto, sola lettura: `AF` con 256 byte.
-`scripts/probe.sh --in 256 af0000000000000001000000000000` → CDB di 16 byte
-è accettato così com'è; per 12 byte: `af00000000000000010000 00` (CDB[8]=0x01).
+Primo test proposto, sola lettura: `AF` con 256 byte, CDB di 12 byte con
+CDB[8]=0x01 (lunghezza 0x0100 little-endian):
+`scripts/probe.sh --in 256 af0000000000000001000000`.
