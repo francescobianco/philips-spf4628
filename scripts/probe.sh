@@ -14,6 +14,10 @@
 #   CDB as hex bytes without spaces, e.g. ff02 or ff0200000000000000000000
 #   (6/10/12/16 bytes sent as given; shorter vendor forms padded to 12)
 #   --in N   expect N bytes from the device and save them in the log (hex)
+#   --out HEX  send these bytes to the device in a data-out phase
+#   ADFU B0 (firmware update protocol) is refused except the read-only
+#   sub-commands 0x0a (RDFW) and 0x0b (RDLBA) in CDB[9], CDB[10]=0:
+#   sub 0 runs nand_logical_update() unchecked, others write the NAND.
 # Example: scripts/probe.sh ff00 ff01 ff02
 # Log: logs/probe-<UTC>.log
 
@@ -21,16 +25,19 @@ set -u
 export LC_ALL=C
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 LOG="$REPO_DIR/logs/probe-$(date -u +%Y%m%dT%H%M%SZ).log"
-IN=0; LUN=nand; CDBS=()
+IN=0; OUT=; LUN=nand; CDBS=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --in) IN=$2; shift 2 ;;
+        --out) OUT=${2,,}; shift 2 ;;
         --lun) LUN=$2; shift 2 ;;
         -h|--help) awk 'NR>1 && !/^#/{exit} NR>1{sub(/^# ?/,"");print}' "$0"; exit 0 ;;
         *) CDBS+=("$1"); shift ;;
     esac
 done
 [ ${#CDBS[@]} -gt 0 ] || { echo "no CDB given (see --help)"; exit 2; }
+[[ -z $OUT || $OUT =~ ^([0-9a-f]{2})+$ ]] || { echo "invalid hex for --out" >&2; exit 2; }
+[[ -n $OUT && $IN -gt 0 ]] && { echo "--in and --out are exclusive" >&2; exit 2; }
 
 for i in "${!CDBS[@]}"; do
     c=${CDBS[i],,}
@@ -41,6 +48,9 @@ for i in "${!CDBS[@]}"; do
                while (( ${#c} < 24 )); do c+=00; done
            else echo "invalid CDB length: $c" >&2; exit 2; fi ;;
     esac
+    if [[ $c = b0* ]] && ! [[ ${#c} -ge 22 && ${c:18:2} =~ ^0[ab]$ && ${c:20:2} = 00 ]]; then
+        echo "refused: b0 with sub-command other than 0a/0b (would write the NAND): $c" >&2; exit 2
+    fi
     CDBS[i]=$c
 done
 
@@ -55,15 +65,17 @@ F=$(frame); [ -n "$F" ] || { echo "frame not found"; exit 1; }
 MODEL=$([ "$LUN" = sd ] && echo "SD/MMC" || echo "DPF NAND")
 SG=$(sgnode "$MODEL"); [ -n "$SG" ] || { echo "no SCSI node for $MODEL: run make init"; exit 1; }
 ID0=$(state)
-TMP=$(mktemp); trap 'rm -f "$TMP" "$TMP.err" "$TMP.data"' EXIT
+TMP=$(mktemp); trap 'rm -f "$TMP" "$TMP.err" "$TMP.data" "$TMP.out"' EXIT
+[ -n "$OUT" ] && printf '%s' "$OUT" | xxd -r -p > "$TMP.out"
 
 {
-echo "probe start $(date -u +%FT%TZ) frame=$ID0 node=$SG lun=$LUN in=$IN"
+echo "probe start $(date -u +%FT%TZ) frame=$ID0 node=$SG lun=$LUN in=$IN${OUT:+ out=$OUT}"
 for c in "${CDBS[@]}"; do
     bytes=$(echo "$c" | sed 's/../& /g; s/ $//')
     # Each CDB is sent exactly once: a vendor command must never repeat by accident.
     rm -f "$TMP.data"
     if [ "$IN" -gt 0 ]; then timeout 20 sg_raw -r "$IN" -o "$TMP.data" "$SG" $bytes >"$TMP.err" 2>&1; rc=$?
+    elif [ -n "$OUT" ]; then timeout 20 sg_raw -s "$(stat -c %s "$TMP.out")" -i "$TMP.out" "$SG" $bytes >"$TMP.err" 2>&1; rc=$?
     else timeout 20 sg_raw "$SG" $bytes >"$TMP.err" 2>&1; rc=$?; fi
     received=0
     [ -f "$TMP.data" ] && received=$(stat -c %s "$TMP.data")

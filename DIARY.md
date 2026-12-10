@@ -296,6 +296,26 @@ logici in totale. Restano **151 584 settori (~74 MiB) non esposti al PC**:
 l'area firmware letta da `nand_adfu_read`. Prossimo passo: aggiungere a
 `probe.sh` la fase OUT e leggerla con B0 11 → 10.
 
+### Primo settore del firmware nascosto letto via ADFU (21:07 UTC)
+
+`probe.sh` ha ora `--out HEX` (fase dati verso la cornice) e rifiuta ogni
+`b0` con sotto-comando diverso da 0a/0b. Sequenza:
+`scripts/probe.sh --out 00000000 b000000000000004000b0000` (RDLBA = 0), poi
+`scripts/probe.sh --in 512 b000000000000001000a0000` (RDFW, 1 settore) →
+Good, 512 byte, cornice sana ([LBA](logs/probe-20261210T210757Z.log) ·
+[settore](logs/probe-20261210T210758Z.log)). È l'intestazione LFI: `55aa`,
+`1777.0000.MT_`, 1de1:1101, `actions`/`media player`, le stesse capacità di AF,
+anno `0x07db` = 2011, **`F:E1.06` / `U:U1.06`**, **`Philips`** /
+`USB DISK DEVICE` / `1.00` (origine della risposta INQUIRY), descrittori
+USB `Actions Semiconductor Co., Ltd.` e `Actions Mtp Device` (`1de1:2200`),
+checksum `19a2` in coda.
+
+Incidente senza danni: provando il blocco di sicurezza ho inviato per errore B0 0b e B0 0a
+senza fase dati (log 210727Z e 210729Z). La cornice ha fatto stall, il kernel
+ha resettato l'USB, e la cornice è tornata sana. Nel codice decompilato,
+`check_adfu_command` rifiuta il comando prima di agire se la direzione non torna.
+Da ora: blocco di sicurezza provato solo offline.
+
 ## Prossimi passi concreti
 
 **Fisici (solo in ufficio, davanti alla cornice):**
