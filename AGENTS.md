@@ -72,12 +72,13 @@ READ_UNSTABLE (two passes differed; script version 2, no per-chunk detail
 yet). The write test passed. The frame was on a hub that was dropping the mouse.
 Second log `logs/spf4628-20261210T163802Z.log` (script v5, same frame,
 same hub): 1 of 1834 chunks differed, chunk 1772 (data area, clusters
-452714-452969, not allocated in the FAT). In the backup image (17:24) and
-in pass 1 (17:42) it was all 0xFF; in pass 2 (~17:46) and pass 3 it held
-other data. Nothing wrote to the disk in between and the frame logged no
-USB error. So the device changed a logical block on its own: an FTL /
-NAND controller fault, not a link problem. Here it hit free space; on a
-photo or the FAT it gives the glitches the owner saw.
+452714-452969, not allocated in the FAT). Read again later, the chunk is
+all 0xFF except **one byte, 0xF7 at offset 0x0d306a**: a single bit
+flipped 1->0 in an erased block. Controllers usually skip ECC on erased
+pages, and the disk had just been read in full several times (read
+disturb). This is a sign of aged MLC NAND, NOT proof that written data
+(photos, FAT) gets corrupted: written pages are ECC-protected. Where the
+first log's differences were is unknown (no per-chunk data in v2).
 When comparing chunks with an older backup, use
 `dd if=IMAGE bs=1M skip=N count=1 | md5sum` (an all-0xFF MiB has md5
 2fdd6851b32ae931637d4845c037b550).
@@ -86,6 +87,37 @@ Owner's report: the frame was taken off display (no longer used to show
 photos at home) because in normal use it showed
 glitches and errors that looked like software faults; they suspected an
 internal hardware fault. That fits unstable reads from the NAND.
+
+## Vendor commands: what is known (2026-12-10)
+
+`scripts/probe.sh` sends CDBs one at a time and stops if the frame changes
+USB ID or stops answering; logs go to `logs/probe-*.log`.
+
+- SCSI stack is minimal: standard INQUIRY only (EVPD ignored, no VPD, no
+  serial), READ CAPACITY ok, REPORT LUNS -> Illegal Request / Invalid
+  command operation code. That sense is the oracle for "unknown opcode".
+- Two LUNs: 0 = "DPF NAND" (1 923 072 000 bytes), 1 = "DPF SD/MMC/XD"
+  (card slot; Not Ready with no card).
+- Opcode 0xFF with sub-commands 00-0f, 80, ff (the libam7xxx / PicoPix
+  display-mode switch is `ff 02`): all Invalid command operation code.
+  This firmware has no AM7xxx USB display mode under 0xFF.
+
+## Next steps (resume here)
+
+1. Scan the vendor opcode range 0xC0-0xFE with zeroed CDB and no data
+   (`scripts/probe.sh c0 c1 ...`), noting any opcode that does not answer
+   Invalid opcode. Risky: owner accepted the risk (frame retired, backup
+   in `backups/`).
+2. ADFU recovery mode: power on holding each button in turn; look for
+   `1de1:1205` in lsusb (protocol: linaro-adfu-tool).
+3. Open the frame: read the SoC marking, find UART pads (115200 8N1 on
+   related Actions Micro chips; owner has a CH340 adapter).
+4. Try an SD card with photos: if the frame runs fine from the card, the
+   NAND is the weak part.
+
+References: libam7xxx (Ubuntu packages libam7xxx0.1-doc include full
+source in HTML), https://github.com/gipi/teardown/blob/master/MiraScreen/README.md,
+https://github.com/96boards-bubblegum/linaro-adfu-tool
 
 ## Rules for the agent
 

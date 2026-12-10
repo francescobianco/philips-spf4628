@@ -1,0 +1,4 @@
+probe start 2026-12-10T18:27:03Z frame=1de1:1101 node=/dev/sg1 lun=nand in=36
+cdb=120000002400000000000000 rc=0 SCSI Status: Good  | after: usb=1de1:1101 tur=ok
+  data:  00 80 00 01 1f 00 00 00 50 68 69 6c 69 70 73 00 44 50 46 20 4e 41 4e 44 00 00 00 00 00 00 00 00 31 2e 30 30 
+probe end 2026-12-10T18:27:04Z
