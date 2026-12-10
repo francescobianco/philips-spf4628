@@ -249,6 +249,24 @@ cui esistono estrattori (`s1fwx`, ATJUpload). Per scegliere i candidati serve
 la sigla del SoC: senza, "stesso chip" resta un'ipotesi. Il firmware esatto
 è comunque nella NAND, in un'area che la modalità PC non espone.
 
+### Primo firmware assimilabile: PicoPix PPX2340 (AM7531)
+
+Non è una cornice: è un proiettore Philips/Sagemcom del 2014. Il firmware
+ufficiale è ancora online sul bucket del licenziatario Philips (hash nel
+[manifest](firmware/MANIFEST.md)). È costruito sullo stesso SDK Actions
+«AM7X DPF»: intestazione `ActionsFirmware`, partizioni ADFU, MBRC, BREC,
+LINUX, rootfs; SoC AM7531, Linux su MIPS, driver NAND `am7x_nftl`. Nella
+tabella USB a 0x65c3c4 ci sono `1de1:1101`, `actions` e **`artek`**, e il
+gadget mass storage si presenta come `HS UDISK DEVICE`. Quindi `ARTEK` e
+`UDISK` della nostra cornice sono le stringhe predefinite dell'SDK Actions,
+non di Philips: l'ipotesi OEM regge. Un frame Hama con 1de1:1101 riportava
+`GENERIC DPF NAND` / `GENERIC DPF SD/MMC/XD` ([thread usb-storage](https://groups.google.com/a/lists.one-eyed-alien.net/g/usb-storage/c/0nUG2gflLVw)):
+`DPF NAND` è il nome generico dell'SDK con il vendor sostituito.
+La stringa `DPF NAND` non compare nel firmware del PPX2340. Il gestore dei comandi
+vendor (`usb_debug`, «invalid vendor cmd») va ancora collegato a CB/CC/EE.
+Scartati: Sony DPF-D830 (MStar), Transcend PF700 (Amlogic), Kodak (Amlogic),
+Rollei e Hama (nessun firmware pubblicato).
+
 ## Prossimi passi concreti
 
 **Fisici (solo in ufficio, davanti alla cornice):**
