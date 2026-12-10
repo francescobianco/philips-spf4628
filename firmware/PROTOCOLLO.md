@@ -268,3 +268,51 @@ rifacendo i controlli e il ricalcolo di `UPGRADE.DRV` per blocchi da 16 KiB a
 2 MiB. Il file ufficiale del PPX2340 passa la verifica. Il file di prova con il firmware originale
 (`Philips_SPF46x8e-stock-test.BIN`, hash nel manifest) è valido come contenitore, ma la
 simulazione dice «photo disk FORMATTED» per ogni dimensione di blocco.
+
+## Scrittura via USB (ADFU B0) sulla cornice: `FSG.DRV` (Ghidra, 2026-12-10)
+
+Il gestore ADFU della cornice è `FSG.DRV` (KTCA, base 0x4000000), non il
+`g_file_storage.ko` del PPX2340: la semantica di alcuni sotto-comandi è diversa.
+Dispatcher B0 in `FUN_040022fc` (sotto-comando = CDB[9..10] LE, lunghezza = CDB[7..8] LE).
+`FUN_04001f68` controlla la direzione: se è sbagliata, «phase error» e **nessuna
+azione** (conferma l'incidente innocuo del 210727Z).
+
+| sub | dir | lunghezza | effetto (`FSG.DRV`) |
+|---|---|---|---|
+| 0 | nessuna | — | libera i buffer, **flush del driver NAND** (servizio 7:2) e 7:0xf, stato 9 → a fine comando `*0xb0140014 = 0x34`: **riavvio**. Non è `nand_logical_update` come nel PPX2340 |
+| 1 | nessuna | — | come 0 (flush incluso) ma **senza riavvio**: chiude la modalità aggiornamento |
+| 2–5 | — | — | rifiutati |
+| 6 | out | settori | scrive **MBREC** (4 copie, con verifica) — mai |
+| 7 | out | settori | scrive **BREC** (con checksum 0x55AA) — mai |
+| 8 | out | **settori** | scrive N settori dell'area LFI dal numero impostato con 9, in sequenza |
+| 9 | out | **byte** (4) | numero del settore LFI di partenza per la scrittura (LE) |
+| 10 | in | settori | lettura (già usata dal dump) |
+| 11 | out | byte (4) | numero del settore di partenza per la lettura |
+
+- **CB** (TEST_READY, `FUN_040020a4`) sulla LUN 0 mette la cornice in modalità
+  aggiornamento: alloca i buffer ADFU, stato 0x3x, avvisa il sistema (`FUN_040074ac(5)`)
+  e risponde `ff 00`. Fuori dalla LUN 0: «bad lun, we are updating».
+- **Sub 8** (`FUN_0400157c`) → `nand_adfu_write` (servizio 7:9) per ogni settore →
+  `FUN_80017834` nel driver NAND: compone le pagine in un buffer e le scrive
+  attraverso l'FTL dell'area nascosta (`FUN_80019ccc`: blocchi di log, fusioni, nessuna
+  cancellazione diretta da parte nostra). L'ultima pagina incompleta resta in RAM finché
+  non arriva un flush (sub 0/1) o una scrittura su un'altra pagina.
+- **Gli errori di scrittura non arrivano all'host**: sono solo stampati («ERR»).
+  Ogni scrittura va riletta (0b/0a), più volte, visto che le letture sbagliano ~1/1000.
+- Scrivendo il settore 0, FSG ricalcola da **quei dati** le sue variabili di
+  disposizione (scode, bak, offset del disco foto) senza arrotondare né riscrivere nulla: con
+  un'intestazione identica la disposizione resta quella di oggi. Niente ricalcolo come in `UPGRADE.DRV`.
+- Massimo per comando: `DAT_04008748` (il buffer) — in lettura 32 settori, presumibilmente uguale.
+
+**Procedura proposta** (non eseguita):
+1. CB sulla LUN 0;
+2. per ogni blocco di ≤32 settori: B0 9 (4 byte, LBA) poi B0 8 (dati);
+3. rilettura e confronto di ogni blocco con 0b/0a, ripetendo le letture discordanti;
+4. B0 1 (flush senza riavvio), rilettura completa, poi spegnere e riaccendere la cornice.
+
+Il caricatore usa solo la copia 1 (settore 0), quindi la patch deve stare lì.
+Ordine prudente: copia 3 (61440), poi copia 2 (22528), verificate, e per ultima la copia 1.
+Non si sa ancora se il BREC ripieghi sulle copie 2 o 3 quando la 1 è rovinata, né come
+entrare in modalità di ripristino ADFU del BREC: sono i due punti aperti del rischio.
+Primo collaudo a rischio quasi nullo: riscrivere **un settore della copia 3 con il suo
+contenuto identico**, rileggerlo e chiudere con B0 1.

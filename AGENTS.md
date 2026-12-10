@@ -125,7 +125,9 @@ USB ID or stops answering; logs go to `logs/probe-*.log`.
   (GETSYSINFO, read-only) answered on the frame: firmware version
   `1777.0000`, boot family `F648`, 3 756 000 exposed sectors out of
   3 907 584 (~74 MiB hidden firmware area). **Never send `b0` with
-  sub-command 0 (CDB[9..10]=0): it runs `nand_logical_update()` unchecked.**
+  sub-command 0 (CDB[9..10]=0) by accident: on this frame (`FSG.DRV`) it flushes the NAND and
+  reboots the frame; sub 6/7 rewrite the boot loader; sub 8/9 write the firmware area
+  (see `firmware/PROTOCOLLO.md`, "Scrittura via USB").**
 
 - **Firmware dumped (2026-12-10):** `scripts/dump-firmware.sh` reads the
   hidden area via ADFU B0 0b/0a (32 sectors per command max), and

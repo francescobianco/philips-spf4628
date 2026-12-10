@@ -381,6 +381,16 @@ salvate in `backups/`, ma il rischio sull'area utente non è misurato. L'alterna
 conserva la disposizione è scrivere le sole tre copie del firmware via ADFU
 (B0 9 + 8), che va studiata in `g_file_storage.ko` e nel BREC.
 
+### I comandi di scrittura via USB (Ghidra, 22:30 UTC circa)
+
+Il gestore ADFU della cornice è `FSG.DRV`. B0 9 imposta il settore, B0 8 scrive
+settori dell'area firmware attraverso l'FTL del driver NAND (niente cancellazioni a
+mano). B0 1 svuota la cache del driver senza riavviare, B0 0 svuota e riavvia: sulla
+cornice **non** è il `nand_logical_update` del PPX2340. Scrivendo per questa
+via la disposizione della NAND non viene ricalcolata, quindi foto e impostazioni restano. Gli
+errori di scrittura però non arrivano al PC: ogni blocco va riletto. Procedura e rischi in
+[PROTOCOLLO](firmware/PROTOCOLLO.md#scrittura-via-usb-adfu-b0-sulla-cornice-fsgdrv-ghidra-2026-12-10).
+
 ## Prossimi passi concreti
 
 **Fisici (solo in ufficio, davanti alla cornice):**
