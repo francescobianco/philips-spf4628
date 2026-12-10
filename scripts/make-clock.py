@@ -11,7 +11,10 @@ Digits are vector shapes, so the clock needs no font for the time; the two
 text lines use the device font "_sans".
 
 No Flash compiler is needed: this script writes the SWF tags and the AVM1
-bytecode directly.  Usage: scripts/make-clock.py [OUT]
+bytecode directly.
+Usage: scripts/make-clock.py [--style=classic|smooth] [OUT]
+  classic  the first digits, drawn by eye (default)
+  smooth   every curve a true arc of the zero's two circles
 """
 import struct
 import sys
@@ -140,7 +143,7 @@ def stroke_shape(cid, paths, width_px, rgb, scale):
 # zero's circles (radius 50, centres (50,50) above and (50,130) below); tails
 # stop 45 degrees into the arc.
 TOP_C, BOT_C = (50, 50, 50), (50, 130, 50)
-DIGITS = {
+SMOOTH = {
     0: [[("M", 50, 0), ("A", *TOP_C, 270, 360), ("L", 100, 130), ("A", *BOT_C, 0, 180),
          ("L", 0, 50), ("A", *TOP_C, 180, 270)]],
     1: [[("M", 28, 28), ("L", 62, 0), ("L", 62, 180)]],
@@ -155,6 +158,33 @@ DIGITS = {
     8: [[("A", 50, 42, 42, 90, 450), ("A", 50, 132, 48, 270, 630)]],
     9: [[("A", *TOP_C, 0, -360), ("L", 100, 130), ("A", *BOT_C, 0, 135)]],
 }
+
+
+# "classic": the first design, one quadratic per curve, drawn by eye
+CLASSIC = {
+    0: [[("M", 50, 0), ("Q", 100, 0, 100, 50), ("L", 100, 130), ("Q", 100, 180, 50, 180),
+         ("Q", 0, 180, 0, 130), ("L", 0, 50), ("Q", 0, 0, 50, 0)]],
+    1: [[("M", 28, 28), ("L", 62, 0), ("L", 62, 180)]],
+    2: [[("M", 2, 46), ("Q", 4, 0, 50, 0), ("Q", 98, 0, 98, 47), ("Q", 98, 80, 62, 112),
+         ("L", 2, 180), ("L", 100, 180)]],
+    3: [[("M", 4, 24), ("Q", 18, 0, 50, 0), ("Q", 95, 0, 95, 44), ("Q", 95, 87, 44, 87),
+         ("Q", 100, 87, 100, 133), ("Q", 100, 180, 50, 180), ("Q", 14, 180, 0, 154)]],
+    4: [[("M", 74, 180), ("L", 74, 0), ("L", 0, 124), ("L", 100, 124)]],
+    5: [[("M", 92, 0), ("L", 14, 0), ("L", 6, 80), ("Q", 26, 64, 52, 64),
+         ("Q", 100, 64, 100, 122), ("Q", 100, 180, 50, 180), ("Q", 14, 180, 0, 156)]],
+    6: [[("M", 88, 18), ("Q", 72, 0, 50, 0), ("Q", 0, 0, 0, 92), ("L", 0, 128),
+         ("Q", 0, 180, 50, 180), ("Q", 100, 180, 100, 128), ("Q", 100, 78, 50, 78),
+         ("Q", 0, 78, 0, 128)]],
+    7: [[("M", 0, 0), ("L", 100, 0), ("L", 36, 180)]],
+    8: [[("M", 50, 84), ("Q", 8, 84, 8, 42), ("Q", 8, 0, 50, 0), ("Q", 92, 0, 92, 42),
+         ("Q", 92, 84, 50, 84), ("Q", 0, 84, 0, 132), ("Q", 0, 180, 50, 180),
+         ("Q", 100, 180, 100, 132), ("Q", 100, 84, 50, 84)]],
+    9: [[("M", 12, 162), ("Q", 28, 180, 50, 180), ("Q", 100, 180, 100, 88), ("L", 100, 52),
+         ("Q", 100, 0, 50, 0), ("Q", 0, 0, 0, 52), ("Q", 0, 102, 50, 102),
+         ("Q", 100, 102, 100, 52)]],
+}
+
+STYLES = {"classic": CLASSIC, "smooth": SMOOTH}
 
 
 def dot(cx, cy, r):
@@ -234,6 +264,9 @@ def place(depth, cid, x, y, name=None, scale=None, grey=None):
 
 
 # ---------------------------------------------------------------- layout
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+STYLE = next((a[8:] for a in sys.argv[1:] if a.startswith("--style=")), "classic")
+if STYLE not in STYLES: sys.exit(f"--style must be one of {', '.join(STYLES)}")
 DIG_H = 168                       # px, big digits
 S = DIG_H / 180                   # design units -> px
 TOP, LEFT, PITCH = 186, 58, 114
@@ -241,7 +274,7 @@ STROKE = 5.5
 WHITE, GREY = (242, 242, 240), (60, 60, 60)
 
 tags = [tag(69, struct.pack("<I", 0)), tag(9, bytes([0, 0, 0]))]
-for d, paths in DIGITS.items():
+for d, paths in STYLES[STYLE].items():
     tags.append(stroke_shape(1 + d, paths, STROKE, WHITE, S))
 sprite = [tag(12, stop), tag(26, bytes([0x02]) + struct.pack("<HH", 1, 1)), tag(1)]
 for d in range(1, 10):
@@ -272,8 +305,8 @@ tags += [
 
 body = rect(0, W * TW, 0, H * TW) + struct.pack("<HH", 12 << 8, 1) + b"".join(tags)
 swf = b"FWS" + bytes([8]) + struct.pack("<I", 8 + len(body)) + body
-out = Path(sys.argv[1]) if len(sys.argv) > 1 else \
-    Path(__file__).resolve().parent.parent / "emulator" / "custom" / "sveglia.swf"
+out = Path(args[0]) if args else \
+    Path(__file__).resolve().parent.parent / "emulator" / "custom" / f"sveglia-{STYLE}.swf"
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_bytes(swf)
 print(f"wrote {out} ({len(swf)} bytes)")

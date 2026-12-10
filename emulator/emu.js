@@ -296,10 +296,12 @@ async function main() {
   });
   const swfs = assets.filter((p) => /\.swf$/i.test(p) && !p.includes("/"))
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
-  $("swf").add(new Option("sveglia.swf (nostra)", "../custom/sveglia.swf"));
+  $("swf").add(new Option("sveglia classic (nostra)", "../custom/sveglia-classic.swf"));
+  $("swf").add(new Option("sveglia smooth (nostra)", "../custom/sveglia-smooth.swf"));
   for (const s of swfs) $("swf").add(new Option(s, s));
   for (const j of assets.filter((p) => /\.jpe?g$/i.test(p))) $("bgsel").add(new Option(j, j));
-  $("swf").value = localStorage.getItem("spf4628.swf") || "CLOCK0.SWF";
+  const saved = (localStorage.getItem("spf4628.swf") || "CLOCK0.SWF").replace("../custom/sveglia.swf", "../custom/sveglia-classic.swf");
+  $("swf").value = saved; if (!$("swf").value) $("swf").value = "CLOCK0.SWF";
   syncUi();
   window.RufflePlayer = window.RufflePlayer || {};
   window.RufflePlayer.config = { publicPath: "ruffle/", allowScriptAccess: true, polyfills: false };

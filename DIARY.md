@@ -615,7 +615,7 @@ Vault privato: `github.com/francescobianco/philips-spf4628-vault`
   SWF e il bytecode AVM1 (2,7 KB in tutto). Le cifre sono forme vettoriali,
   quindi l'ora non dipende dai font della cornice. Data e sveglia usano il
   font di sistema `_sans`: sulla cornice vera va verificato.
-- Nell'emulatore: bottone "Sveglia nuova" (Viste) o "sveglia.swf (nostra)"
+- Nell'emulatore: bottoni "Sveglia classic" e "Sveglia smooth" (Viste)
   in File.
 - Prossimo passo verso la cornice: metterla al posto di un `CLOCKn.SWF`
   nell'area utente FAT16 (scrittura ADFU, dopo il collaudo del byte cambiato).
@@ -647,3 +647,9 @@ Vault privato: `github.com/francescobianco/philips-spf4628-vault`
   - Il 3 sono i due cerchi che si incrociano a (80, 90), più il braccio
     centrale: nessun arco schiacciato.
   - Le code (2, 3, 5, 6, 9) sono archi da 45°.
+- Due varianti tenute entrambe, su richiesta del proprietario: **classic**
+  (le prime cifre, disegnate a occhio) e **smooth** (archi veri dello zero).
+  Il comportamento è lo stesso: nessuna distrazione, cambia solo al minuto.
+  `scripts/make-clock.py --style=classic|smooth` scrive
+  `emulator/custom/sveglia-classic.swf` / `sveglia-smooth.swf`.
+  Per ora il proprietario usa la **classic**.

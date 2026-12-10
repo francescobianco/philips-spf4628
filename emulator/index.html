@@ -45,7 +45,7 @@
   #views { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
   #views button { text-align:left; padding:7px 10px; }
   #views button.on { border-color:var(--acc); color:var(--acc); }
-  #views button.mine { grid-column:1/-1; font-weight:600; }
+  #views button.mine { font-weight:600; }
   @media (max-width: 1000px) { body { overflow:auto; } main { grid-template-columns:1fr; } aside { border-left:0; border-top:1px solid var(--line); } #stage { width:100%; } }
 </style>
 </head>
@@ -90,7 +90,8 @@
         <button data-swf="BROWSE.SWF">Sfoglia foto</button>
         <button data-swf="EVENT.SWF">Promemoria</button>
         <button data-swf="SETTING.SWF">Impostazioni</button>
-        <button data-swf="../custom/sveglia.swf" class="mine">Sveglia nuova</button>
+        <button data-swf="../custom/sveglia-classic.swf" class="mine">Sveglia classic</button>
+        <button data-swf="../custom/sveglia-smooth.swf" class="mine">Sveglia smooth</button>
       </div>
       <p class="note" id="nphotos"></p>
     </fieldset>
