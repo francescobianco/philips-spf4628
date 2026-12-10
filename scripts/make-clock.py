@@ -1,0 +1,264 @@
+#!/usr/bin/env python3
+"""Build emulator/custom/sveglia.swf: an elegant desk clock for the SPF4628.
+
+Our own design (no Philips assets): black background, big thin-stroke digits
+on the left, small grey seconds, a hairline, then the date and the alarm.
+Same technology as the frame's own CLOCKn.SWF (SWF 8, AS2) and the same
+firmware natives through the global ExternalInterface:
+sys_getHour/Min/Second, sys_getDay/Month/Year/Week, sys_getAlarmHour/Min/Enable.
+Digits are vector shapes, so the clock needs no font for the time; the two
+text lines use the device font "_sans".
+
+No Flash compiler is needed: this script writes the SWF tags and the AVM1
+bytecode directly.  Usage: scripts/make-clock.py [OUT]
+"""
+import struct
+import sys
+from pathlib import Path
+
+W, H = 800, 600
+TW = 20                                   # twips per pixel
+
+
+# ---------------------------------------------------------------- bit writer
+class Bits:
+    def __init__(self): self.s = []
+
+    def u(self, v, n): self.s.append(format(v, f"0{n}b") if n else "")
+
+    def sb(self, v, n): self.u(v & ((1 << n) - 1), n)
+
+    def bytes(self):
+        s = "".join(self.s); s += "0" * (-len(s) % 8)
+        return int(s, 2).to_bytes(len(s) // 8, "big") if s else b""
+
+
+def nbits(*vals):
+    return max(2, *(((v if v >= 0 else ~v).bit_length() + 1) for v in vals))
+
+
+def rect(x0, x1, y0, y1):
+    b = Bits(); n = nbits(x0, x1, y0, y1)
+    b.u(n, 5)
+    for v in (x0, x1, y0, y1): b.sb(v, n)
+    return b.bytes()
+
+
+def matrix(tx=0, ty=0, scale=None):
+    b = Bits()
+    if scale is None: b.u(0, 1)
+    else:
+        s = int(scale * 65536); n = nbits(s)
+        b.u(1, 1); b.u(n, 5); b.sb(s, n); b.sb(s, n)
+    b.u(0, 1)                                          # no rotate
+    n = nbits(tx, ty) if (tx or ty) else 0
+    b.u(n, 5)
+    if n: b.sb(tx, n); b.sb(ty, n)
+    return b.bytes()
+
+
+def cxform_grey(level):
+    m = int(level * 256); b = Bits(); n = nbits(m, 256)
+    b.u(0, 1); b.u(1, 1); b.u(n, 4)
+    for v in (m, m, m, 256): b.sb(v, n)
+    return b.bytes()
+
+
+def tag(t, body=b""):
+    if len(body) < 63: return struct.pack("<H", (t << 6) | len(body)) + body
+    return struct.pack("<H", (t << 6) | 0x3F) + struct.pack("<I", len(body)) + body
+
+
+# ---------------------------------------------------------------- shapes
+def stroke_shape(cid, paths, width_px, rgb, scale):
+    """paths: list of lists of ('M',x,y) ('L',x,y) ('Q',cx,cy,x,y) in design units."""
+    k = scale * TW
+    b = Bits()
+    b.u(0, 8)                                          # no fill styles
+    body_styles = bytes([1]) + struct.pack("<H", int(width_px * TW)) + bytes(rgb)
+    b2 = Bits(); b2.u(0, 4); b2.u(1, 4)                # NumFillBits 0, NumLineBits 1
+    rec = Bits()
+    xs, ys = [], []
+    cx = cy = 0
+    first = True
+    for path in paths:
+        for seg in path:
+            if seg[0] == "M":
+                x, y = round(seg[1] * k), round(seg[2] * k)
+                n = nbits(x, y)
+                rec.u(0, 1); rec.u(0, 1)               # style change, no new styles
+                rec.u(1 if first else 0, 1)            # line style (first time)
+                rec.u(0, 1); rec.u(0, 1); rec.u(1, 1)  # fill1, fill0, moveTo
+                rec.u(n, 5); rec.sb(x, n); rec.sb(y, n)
+                if first: rec.u(1, 1); first = False
+                cx, cy = x, y; xs.append(x); ys.append(y)
+            elif seg[0] == "L":
+                x, y = round(seg[1] * k), round(seg[2] * k)
+                dx, dy = x - cx, y - cy
+                n = nbits(dx, dy)
+                rec.u(1, 1); rec.u(1, 1); rec.u(n - 2, 4); rec.u(1, 1)
+                rec.sb(dx, n); rec.sb(dy, n)
+                cx, cy = x, y; xs.append(x); ys.append(y)
+            else:
+                qx, qy = round(seg[1] * k), round(seg[2] * k)
+                x, y = round(seg[3] * k), round(seg[4] * k)
+                d = (qx - cx, qy - cy, x - qx, y - qy)
+                n = nbits(*d)
+                rec.u(1, 1); rec.u(0, 1); rec.u(n - 2, 4)
+                for v in d: rec.sb(v, n)
+                cx, cy = x, y; xs += [qx, x]; ys += [qy, y]
+    rec.u(0, 6)                                        # end of shape
+    pad = int(width_px * TW / 2) + 20
+    bounds = rect(min(xs) - pad, max(xs) + pad, min(ys) - pad, max(ys) + pad)
+    return tag(2, struct.pack("<H", cid) + bounds + bytes([0]) + body_styles + b2.bytes() + rec.bytes())
+
+
+# Digits on a 100 x 180 grid, geometric and thin.
+DIGITS = {
+    0: [[("M", 50, 0), ("Q", 100, 0, 100, 50), ("L", 100, 130), ("Q", 100, 180, 50, 180),
+         ("Q", 0, 180, 0, 130), ("L", 0, 50), ("Q", 0, 0, 50, 0)]],
+    1: [[("M", 28, 28), ("L", 62, 0), ("L", 62, 180)]],
+    2: [[("M", 2, 46), ("Q", 4, 0, 50, 0), ("Q", 98, 0, 98, 47), ("Q", 98, 80, 62, 112),
+         ("L", 2, 180), ("L", 100, 180)]],
+    3: [[("M", 4, 24), ("Q", 18, 0, 50, 0), ("Q", 95, 0, 95, 44), ("Q", 95, 87, 44, 87),
+         ("Q", 100, 87, 100, 133), ("Q", 100, 180, 50, 180), ("Q", 14, 180, 0, 154)]],
+    4: [[("M", 74, 180), ("L", 74, 0), ("L", 0, 124), ("L", 100, 124)]],
+    5: [[("M", 92, 0), ("L", 14, 0), ("L", 6, 80), ("Q", 26, 64, 52, 64),
+         ("Q", 100, 64, 100, 122), ("Q", 100, 180, 50, 180), ("Q", 14, 180, 0, 156)]],
+    6: [[("M", 88, 18), ("Q", 72, 0, 50, 0), ("Q", 0, 0, 0, 92), ("L", 0, 128),
+         ("Q", 0, 180, 50, 180), ("Q", 100, 180, 100, 128), ("Q", 100, 78, 50, 78),
+         ("Q", 0, 78, 0, 128)]],
+    7: [[("M", 0, 0), ("L", 100, 0), ("L", 36, 180)]],
+    8: [[("M", 50, 84), ("Q", 8, 84, 8, 42), ("Q", 8, 0, 50, 0), ("Q", 92, 0, 92, 42),
+         ("Q", 92, 84, 50, 84), ("Q", 0, 84, 0, 132), ("Q", 0, 180, 50, 180),
+         ("Q", 100, 180, 100, 132), ("Q", 100, 84, 50, 84)]],
+    9: [[("M", 12, 162), ("Q", 28, 180, 50, 180), ("Q", 100, 180, 100, 88), ("L", 100, 52),
+         ("Q", 100, 0, 50, 0), ("Q", 0, 0, 0, 52), ("Q", 0, 102, 50, 102),
+         ("Q", 100, 102, 100, 52)]],
+}
+
+
+def dot(cx, cy, r):
+    return [("M", cx + r, cy), ("Q", cx + r, cy + r, cx, cy + r), ("Q", cx - r, cy + r, cx - r, cy),
+            ("Q", cx - r, cy - r, cx, cy - r), ("Q", cx + r, cy - r, cx + r, cy)]
+
+
+# ---------------------------------------------------------------- AVM1
+def P(*vals):
+    b = b""
+    for v in vals:
+        if isinstance(v, str): b += b"\x00" + v.encode() + b"\x00"
+        else: b += b"\x07" + struct.pack("<i", v)
+    return b"\x96" + struct.pack("<H", len(b)) + b
+
+
+GV, SV, GM, SM, CM, POP = b"\x1c", b"\x1d", b"\x4e", b"\x4f", b"\x52", b"\x17"
+ADD, SUB, MUL, DIV, MOD, NOT, ARR = b"\x47", b"\x0b", b"\x0c", b"\x0d", b"\x3f", b"\x12", b"\x42"
+def IF(off): return b"\x9d\x02\x00" + struct.pack("<h", off)
+def JMP(off): return b"\x99\x02\x00" + struct.pack("<h", off)
+def var(n): return P(n) + GV
+def setv(n, expr): return P(n) + expr + SV
+def native(name): return P(name, 1) + var("_global") + P("ExternalInterface") + GM + P("call") + CM
+def floor(expr): return expr + P(1) + var("Math") + P("floor") + CM
+def goto(clip, expr): return expr + P(1) + var(clip) + P("gotoAndStop") + CM + POP
+def tens(v): return floor(var(v) + P(10) + DIV) + P(1) + ADD
+def ones(v): return var(v) + P(10) + MOD + P(1) + ADD
+def pad2(v): return P(1, 1) + P("", 100) + var(v) + ADD + ADD + P("substr") + CM
+def array(items): return P(*reversed(items)) + P(len(items)) + ARR
+def item(arr, idx): return arr + idx + GM
+
+
+DAYS = ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"]
+MONTHS = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
+          "agosto", "settembre", "ottobre", "novembre", "dicembre"]
+
+then_ = P("SVEGLIA   ") + pad2("ah") + ADD + P(":") + ADD + pad2("am") + ADD
+else_ = P("SVEGLIA SPENTA")
+then_ += JMP(len(else_))
+code = b"".join([
+    setv("h", native("sys_getHour")), setv("m", native("sys_getMin")), setv("s", native("sys_getSecond")),
+    goto("h1", tens("h")), goto("h2", ones("h")), goto("m1", tens("m")), goto("m2", ones("m")),
+    goto("s1", tens("s")), goto("s2", ones("s")),
+    # the colon breathes: full on even seconds, dim on odd ones
+    var("colon") + P("_alpha", 100, 70) + var("s") + P(2) + MOD + MUL + SUB + SM,
+    setv("dateTxt", item(array(DAYS), native("sys_getWeek")) + P(" ") + ADD + native("sys_getDay") + ADD
+         + P(" ") + ADD + item(array(MONTHS), native("sys_getMonth") + P(1) + SUB) + ADD
+         + P(" ") + ADD + native("sys_getYear") + ADD),
+    setv("ah", native("sys_getAlarmHour")), setv("am", native("sys_getAlarmMin")),
+    P("alarmTxt") + native("sys_getAlarmEnable") + NOT + IF(len(then_)) + then_ + else_ + SV,
+    b"\x00",
+])
+loop = b"\x81\x02\x00" + struct.pack("<H", 0) + b"\x06\x00"      # gotoFrame(0); play()
+stop = b"\x07\x00"
+
+
+# ---------------------------------------------------------------- fonts, texts
+def font(fid, name):
+    nm = name.encode()
+    return tag(48, struct.pack("<HBB", fid, 0x04, 1) + bytes([len(nm)]) + nm + struct.pack("<HH", 0, 0))
+
+
+def edit_text(cid, x, y, w, h, fid, size_px, rgba, varname):
+    flags1 = 0x08 | 0x04 | 0x01            # ReadOnly, HasTextColor, HasFont
+    flags2 = 0x10 | 0x20                   # NoSelect, HasLayout
+    body = struct.pack("<H", cid) + rect(0, w * TW, 0, h * TW) + bytes([flags1, flags2])
+    body += struct.pack("<HH", fid, size_px * TW) + bytes(rgba)
+    body += struct.pack("<BHHHh", 0, 0, 0, 0, 0)
+    body += varname.encode() + b"\x00"
+    return tag(37, body), (x, y)
+
+
+def place(depth, cid, x, y, name=None, scale=None, grey=None):
+    flags = 0x02 | 0x04 | (0x20 if name else 0) | (0x08 if grey is not None else 0)
+    body = bytes([flags]) + struct.pack("<HH", depth, cid) + matrix(x * TW, y * TW, scale)
+    if grey is not None: body += cxform_grey(grey)
+    if name: body += name.encode() + b"\x00"
+    return tag(26, body)
+
+
+# ---------------------------------------------------------------- layout
+DIG_H = 168                       # px, big digits
+S = DIG_H / 180                   # design units -> px
+TOP, LEFT, PITCH = 186, 58, 114
+STROKE = 5.5
+WHITE, GREY = (242, 242, 240), (60, 60, 60)
+
+tags = [tag(69, struct.pack("<I", 0)), tag(9, bytes([0, 0, 0]))]
+for d, paths in DIGITS.items():
+    tags.append(stroke_shape(1 + d, paths, STROKE, WHITE, S))
+sprite = [tag(12, stop), tag(26, bytes([0x02]) + struct.pack("<HH", 1, 1)), tag(1)]
+for d in range(1, 10):
+    sprite += [tag(26, bytes([0x03]) + struct.pack("<HH", 1, 1 + d)), tag(1)]
+sprite.append(tag(0))
+tags.append(tag(39, struct.pack("<HH", 20, 10) + b"".join(sprite)))
+tags.append(stroke_shape(21, [dot(0, 62, 2.5), dot(0, 118, 2.5)], 6, WHITE, S))
+tags.append(stroke_shape(22, [[("M", 0, 0), ("L", 466, 0)]], 1, GREY, 1))
+tags.append(font(30, "_sans"))
+t_date, p_date = edit_text(31, 0, 0, 520, 44, 30, 26, (200, 200, 196, 255), "dateTxt")
+t_alarm, p_alarm = edit_text(32, 0, 0, 520, 30, 30, 15, (120, 120, 116, 255), "alarmTxt")
+tags += [t_date, t_alarm]
+
+xs = [LEFT, LEFT + PITCH, LEFT + 2 * PITCH + 54, LEFT + 3 * PITCH + 54]
+colon_x = LEFT + 2 * PITCH + 8
+sec_scale, sec_h = 0.30, DIG_H * 0.30
+tags += [
+    place(10, 20, xs[0], TOP, "h1"), place(11, 20, xs[1], TOP, "h2"),
+    place(12, 21, colon_x, TOP, "colon"),
+    place(13, 20, xs[2], TOP, "m1"), place(14, 20, xs[3], TOP, "m2"),
+    place(15, 20, xs[3] + 122, round(TOP + DIG_H - sec_h), "s1", sec_scale, 0.55),
+    place(16, 20, xs[3] + 122 + 36, round(TOP + DIG_H - sec_h), "s2", sec_scale, 0.55),
+    place(20, 22, LEFT, TOP + DIG_H + 38),
+    place(21, 31, LEFT - 2, TOP + DIG_H + 54, "dateField"),
+    place(22, 32, LEFT, TOP + DIG_H + 98, "alarmField"),
+    tag(12, code), tag(1),
+    tag(12, loop), tag(1),
+    tag(0),
+]
+
+body = rect(0, W * TW, 0, H * TW) + struct.pack("<HH", 12 << 8, 2) + b"".join(tags)
+swf = b"FWS" + bytes([8]) + struct.pack("<I", 8 + len(body)) + body
+out = Path(sys.argv[1]) if len(sys.argv) > 1 else \
+    Path(__file__).resolve().parent.parent / "emulator" / "custom" / "sveglia.swf"
+out.parent.mkdir(parents=True, exist_ok=True)
+out.write_bytes(swf)
+print(f"wrote {out} ({len(swf)} bytes)")

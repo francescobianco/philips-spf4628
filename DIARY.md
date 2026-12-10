@@ -600,3 +600,22 @@ Vault privato: `github.com/francescobianco/philips-spf4628-vault`
   sopra la foto una copia ingrandita (si vede un angolo). Il nome del file
   avanza giusto, sotto c'è la foto corretta. Da capire quale clip la scala
   (`full_loader`/`top_mc`, ratio 3 da `pe_SetPlayRatio(3)`?).
+
+### 2026-12-11 — Prima sveglia nostra: `emulator/custom/sveglia.swf`
+
+- Disegno nostro (niente grafica Philips), quindi nel repo:
+  - sfondo nero, ora grande a sinistra in cifre vettoriali a tratto sottile;
+  - secondi piccoli in grigio, i due punti che "respirano";
+  - sotto, una riga sottile, la data in italiano e lo stato della sveglia.
+- Stessa tecnologia degli orologi originali: SWF 8 / AS2, funzioni native
+  del firmware chiamate con `ExternalInterface.call`:
+  `sys_getHour/Min/Second`, `sys_getDay/Month/Year/Week`,
+  `sys_getAlarmHour/Min/Enable`.
+- Niente compilatore Flash: `scripts/make-clock.py` scrive direttamente i tag
+  SWF e il bytecode AVM1 (2,7 KB in tutto). Le cifre sono forme vettoriali,
+  quindi l'ora non dipende dai font della cornice. Data e sveglia usano il
+  font di sistema `_sans`: sulla cornice vera va verificato.
+- Nell'emulatore: bottone "Sveglia nuova" (Viste) o "sveglia.swf (nostra)"
+  in File.
+- Prossimo passo verso la cornice: metterla al posto di un `CLOCKn.SWF`
+  nell'area utente FAT16 (scrittura ADFU, dopo il collaudo del byte cambiato).

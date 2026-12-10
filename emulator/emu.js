@@ -296,6 +296,7 @@ async function main() {
   });
   const swfs = assets.filter((p) => /\.swf$/i.test(p) && !p.includes("/"))
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
+  $("swf").add(new Option("sveglia.swf (nostra)", "../custom/sveglia.swf"));
   for (const s of swfs) $("swf").add(new Option(s, s));
   for (const j of assets.filter((p) => /\.jpe?g$/i.test(p))) $("bgsel").add(new Option(j, j));
   $("swf").value = localStorage.getItem("spf4628.swf") || "CLOCK0.SWF";
