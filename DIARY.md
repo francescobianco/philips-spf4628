@@ -229,6 +229,26 @@ successiva introduce il supporto per DPF NAND, ripetere lo stesso confronto
 sulla 1.0.1.7 o sulla 4.01. Per altri utenti lo script e l’hash consentono il
 recupero senza distribuire nel repository pubblico l’eseguibile proprietario.
 
+### Ipotesi OEM: il firmware non è di Philips (2026-12-10 sera)
+
+Ipotesi del proprietario: Philips non ha scritto un firmware proprio, e i
+firmware di cornici con lo stesso chip sono equivalenti. Riscontri finora:
+
+- l'ID USB `1de1` è di Actions Microelectronics; le stringhe USB sono di un
+  terzo (`ARTEK` / `UDISK`), non di Philips;
+- le immagini prodotto sul catalogo Philips si chiamano `tpv_*`, e manuali e
+  guide delle SPF arrivano da `tpvpxmqas.saas.contentserv.com`: le cornici
+  erano prodotte su licenza da **TPV**;
+- l'API PRX non elenca firmware per nessuna SPF della stessa generazione
+  (SPF1017, 2007, 2017, 4008, 4608, 4610, 4628, 5008, 5010, 5208, 7008,
+  7010, 7208, 1208); le pagine di supporto attuali non hanno «Software & drivers».
+
+Nessun firmware compatibile trovato in rete (forum EN/RU/CN, Softpedia,
+Acer AF307). I firmware Actions dell'epoca usano il contenitore **AFI**, per
+cui esistono estrattori (`s1fwx`, ATJUpload). Per scegliere i candidati serve
+la sigla del SoC: senza, "stesso chip" resta un'ipotesi. Il firmware esatto
+è comunque nella NAND, in un'area che la modalità PC non espone.
+
 ## Prossimi passi concreti
 
 **Fisici (solo in ufficio, davanti alla cornice):**
