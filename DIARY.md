@@ -628,3 +628,10 @@ Vault privato: `github.com/francescobianco/philips-spf4628-vault`
 - Modalità "nessuna distrazione", richiesta dal proprietario: niente secondi e
   niente lampeggio. Lo schermo cambia solo allo scattare del minuto (e la data
   a mezzanotte).
+- Cifre 3, 6 e 9 ridisegnate con gli archi dello zero (quarti di raggio 50),
+  come chiesto dal proprietario:
+  - la coda del 9 è l'arco in basso a sinistra dello zero, tagliato a metà;
+  - il 6 è il 9 capovolto;
+  - il 3 ha in alto e in basso gli archi dello zero; solo dove le due pance
+    si incontrano gli archi sono più bassi (45 invece di 50), perché due
+    archi interi non entrano in 180.
