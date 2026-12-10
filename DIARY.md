@@ -576,3 +576,27 @@ Vault privato: `github.com/francescobianco/philips-spf4628-vault`
     "Serena C photography", la `-02` no;
   - le `-03`/`-04` sono elaborazioni diverse (bianco e nero, esposizione).
 - Nessuna coppia è identica byte per byte: il dump non ha duplicato niente.
+
+### 2026-12-11 — Emulatore: dissolvenza in sincrono, miniature, foto 800x600
+
+- La dissolvenza "fuori tempo" che vedeva il proprietario veniva dal mio
+  livello `#bg`: la dissolvenza partiva subito, ma la foto originale (~5 MB)
+  sulla VPN arrivava secondi dopo e compariva di colpo. Ora il server
+  serve `/screen/PATH`: la foto già adattata a 800x600 su nero (come il
+  motore foto con PE_DECODE_MODE_LBOX), ~40 KB. La dissolvenza scambia
+  la foto solo quando questa è arrivata.
+- BROWSE.SWF e PLAY.SWF caricano le immagini anche come clip Flash:
+  `MovieClipLoader.loadClip("D:\\dir\\file.jpeg")`. Ruffle non sa cosa sia
+  `D:`: con `urlRewriteRules` `D:` → `/screen/` e `C:` → `/assets/`. Ora
+  le copertine delle cartelle in Sfoglia foto mostrano le foto vere.
+- `sys_getPrivateDiskSymbol` deve restituire `C:\` (la UI ci attacca
+  direttamente `slitemplate\No.swf`); `sys_media2Disk` una lettera (`D`),
+  a cui la UI aggiunge `:\`.
+- `pe_GetSlideShowEffect`: 0 = nessun effetto (mask_idx 11 = No.swf; l'array
+  `masks` è in ordine inverso), 1 = casuale, n ≥ 2 = modello n-2.
+  Nella presentazione i clip Flash con maschera restano invisibili in Ruffle
+  (anche con la dissolvenza): la foto visibile resta quella del mio livello.
+- APERTO: in Sfoglia foto, nella vista della foto singola, Flash disegna
+  sopra la foto una copia ingrandita (si vede un angolo). Il nome del file
+  avanza giusto, sotto c'è la foto corretta. Da capire quale clip la scala
+  (`full_loader`/`top_mc`, ratio 3 da `pe_SetPlayRatio(3)`?).

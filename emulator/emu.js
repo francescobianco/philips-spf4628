@@ -25,7 +25,8 @@ function assetUrl(p) {
   const rel = s.replace(/^[a-zA-Z]:/, "").replace(/\\/g, "/").replace(/^\/+/, "").toLowerCase();
   if (!drive || drive.toUpperCase() === "C") { const hit = lower.get(rel); if (hit) return "assets/" + hit; }
   const ph = plower.get(rel) || [...plower.entries()].find(([k]) => k.endsWith("/" + rel.split("/").pop()))?.[1];
-  return ph ? "photos/" + encodeURI(ph) : null;
+  // photos come as the photo engine would give them: 800x600 letterboxed (~40 KB)
+  return ph ? "screen/" + encodeURI(ph) : null;
 }
 
 // --- time
@@ -62,7 +63,7 @@ const impl = {
   sys_getBackLightStrength: () => 5,
   sys_getBrightnessNum: () => 5,
   sys_getOrientate: () => 0,
-  sys_getPrivateDiskSymbol: () => "C",
+  sys_getPrivateDiskSymbol: () => "C:\\",   // the UI appends "slitemplate\\No.swf" directly
   sys_getActiveWorkPath: () => "C:\\",
   sys_getDiskSpace: () => 1923072, sys_getDiskSpaceLeft: () => 1500000,
   sys_getstringdispwidth: (s, size) => Math.round(String(s ?? "").length * (Number(size) || 20) * 0.55),
@@ -94,7 +95,7 @@ const impl = {
   pe_GetClockEnable: () => 1, pe_GetMusicEnable: () => 0,
   fs_checkFileExist: (p) => (assetUrl(p) ? 1 : 0),
   // --- media library: the photo disk's catalogue, here the owner's photos
-  sys_media2Disk: () => 0,
+  sys_media2Disk: () => "D",                 // drive letter; the UI appends ":\\"
   sys_checkCardStatus: () => 0, sys_checkUsbStatus: () => 0, sys_checkCFStatus: () => 0,
   ml_openDB: () => 0, ml_closeDB: () => 0, ml_disableDB: () => 0, ml_updateDB: () => 0,
   ml_getDBCreateStatus: () => 1,
@@ -133,17 +134,26 @@ function preload(p) {
   const u = assetUrl(p); if (!u) { S.peErr = -1; return; }
   let img = cache.get(u);
   if (!img) { img = new Image(); img.src = u; cache.set(u, img); }
-  const done = () => { S.peErr = 0; dims.set(decodeURI(u.replace(/^photos\//, "")), [img.naturalWidth, img.naturalHeight]); };
+  const done = () => { S.peErr = 0; void dims; };
   if (img.complete && img.naturalWidth) done();
   else { img.onload = done; img.onerror = () => { S.peErr = -1; }; }
 }
 function showPhoto(p) {
   const u = assetUrl(p); if (!u) return;
   const b = $("bg");
-  b.style.objectFit = u.startsWith("photos/") ? "contain" : "cover";
-  b.style.opacity = 0;
-  setTimeout(() => { setBg(u); b.style.transform = S.peRot ? `rotate(${S.peRot * 90}deg)` : ""; b.style.opacity = 1; }, 150);
+  if (!u.startsWith("screen/")) { b.style.objectFit = "cover"; setBg(u); return; }
+  // fade out, swap only once the new photo has arrived, fade in
+  const want = ++S.showSeq;
+  let img = cache.get(u);
+  if (!img) { preload(p); img = cache.get(u); }
+  b.style.objectFit = "contain"; b.style.opacity = 0;
+  const swap = () => {
+    if (want !== S.showSeq) return;              // a newer photo was asked meanwhile
+    setTimeout(() => { if (want === S.showSeq) { setBg(u); b.style.opacity = 1; } }, 400);
+  };
+  if (img.complete) swap(); else img.addEventListener("load", swap, { once: true });
 }
+S.showSeq = 0;
 const quietRe = /^sys_get(Year|Month|Day|Week|Hour|Min|Second|ClockMode|Hour24To12|NianYueRi)$/;
 
 // --- call log
@@ -205,6 +215,12 @@ function load() {
     letterbox: "off",
     contextMenu: "off",
     logLevel: "warn",
+    // the UI loads pictures as clips by drive path (MovieClipLoader.loadClip
+    // "D:\\dir\\file.jpeg"); http URLs treat "\\" as "/", so map the drive
+    urlRewriteRules: [
+      [/^[d-z]:[\\/]*/i, location.origin + "/screen/"],
+      [/^c:[\\/]*/i, location.origin + "/assets/"],
+    ],
     publicPath: "ruffle/",
   }).then(() => { player.traceObserver = onTrace; })   // the instance exists only now
     .catch((e) => log("ruffle.load", [String(e)], null, false));
