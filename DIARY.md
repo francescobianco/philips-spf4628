@@ -671,3 +671,15 @@ Vault privato: `github.com/francescobianco/philips-spf4628-vault`
   2 3 5 6 9 (nello sprite delle cifre). Il `sveglia-smooth.swf` dell'emulatore
   è costruito con la guida; dove le curve combaciano il rosso sparisce sotto
   il bianco.
+
+### ▶ RIPRENDERE DA QUI (2026-12-11 notte)
+
+- Sveglia: il proprietario usa la **classic**. La smooth (sullo zero classic,
+  con la guida rossa `--guide`) aspetta il suo giudizio. Se le curve
+  combaciano, togliere la guida e decidere l'8.
+- Emulatore, punto aperto: in Sfoglia foto, nella vista della foto singola,
+  Flash disegna sopra la foto una copia ingrandita.
+- Hardware: collaudo della scrittura ADFU con un byte cambiato sulla copia 3,
+  poi mettere la sveglia al posto di un `CLOCKn.SWF` nell'area utente.
+- Articolo sul metodo usato per le due varianti:
+  https://hardcode.blog/posts/ai/20261210-prototipare-per-differenza/
