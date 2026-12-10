@@ -638,3 +638,12 @@ Vault privato: `github.com/francescobianco/philips-spf4628-vault`
 - Anche 2 e 5 con gli archi dello zero:
   - il 2: i due archi in alto, mezzo arco, poi la diagonale quasi tangente;
   - il 5: pancia e coda dello zero, attaccate all'asta con mezzo arco.
+- Curve deformate, segnalate dal proprietario sul 3 e sul 6. Causa: ogni
+  quarto di cerchio era una sola Bézier quadratica, che non è un arco
+  (sembra un rombo arrotondato; si vede nelle pance chiuse). Ora le cifre
+  sono descritte con archi veri `("A", cx, cy, r, da, a)` sui due cerchi
+  dello zero (centri y 50 e 130, raggio 50). Lo script li spezza in
+  quadratiche da 45° al massimo (errore 0,03 % del raggio).
+  - Il 3 sono i due cerchi che si incrociano a (80, 90), più il braccio
+    centrale: nessun arco schiacciato.
+  - Le code (2, 3, 5, 6, 9) sono archi da 45°.

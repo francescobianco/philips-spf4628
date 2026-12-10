@@ -71,8 +71,30 @@ def tag(t, body=b""):
 
 
 # ---------------------------------------------------------------- shapes
+def expand_arcs(path):
+    """('A', cx, cy, r, deg0, deg1) -> quadratic pieces of at most 45 degrees.
+    One quadratic per quarter circle looks like a rounded diamond; 45-degree
+    pieces stay within 0.03 % of the radius. Angles: 0 right, 90 down."""
+    import math
+    out = []
+    for seg in path:
+        if seg[0] != "A": out.append(seg); continue
+        _, cx, cy, r, a0, a1 = seg
+        pt = lambda a: (cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a)))
+        if not out: out.append(("M", *pt(a0)))
+        n = max(1, math.ceil(abs(a1 - a0) / 45 - 1e-9)); step = (a1 - a0) / n
+        for i in range(n):
+            ta, mid = a0 + i * step, a0 + (i + 0.5) * step
+            k = r / math.cos(math.radians(step / 2))
+            out.append(("Q", cx + k * math.cos(math.radians(mid)), cy + k * math.sin(math.radians(mid)),
+                        *pt(ta + step)))
+    return out
+
+
 def stroke_shape(cid, paths, width_px, rgb, scale):
-    """paths: list of lists of ('M',x,y) ('L',x,y) ('Q',cx,cy,x,y) in design units."""
+    """paths: list of lists of ('M',x,y) ('L',x,y) ('Q',cx,cy,x,y) ('A',cx,cy,r,a0,a1)
+    in design units."""
+    paths = [expand_arcs(p) for p in paths]
     k = scale * TW
     b = Bits()
     b.u(0, 8)                                          # no fill styles
@@ -114,34 +136,29 @@ def stroke_shape(cid, paths, width_px, rgb, scale):
     return tag(2, struct.pack("<H", cid) + bounds + bytes([0]) + body_styles + b2.bytes() + rec.bytes())
 
 
-# Digits on a 100 x 180 grid, geometric and thin.
+# Digits on a 100 x 180 grid, geometric and thin. Every curve is an arc of the
+# zero's circles (radius 50, centres (50,50) above and (50,130) below); tails
+# stop 45 degrees into the arc.
+TOP_C, BOT_C = (50, 50, 50), (50, 130, 50)
 DIGITS = {
-    0: [[("M", 50, 0), ("Q", 100, 0, 100, 50), ("L", 100, 130), ("Q", 100, 180, 50, 180),
-         ("Q", 0, 180, 0, 130), ("L", 0, 50), ("Q", 0, 0, 50, 0)]],
+    0: [[("M", 50, 0), ("A", *TOP_C, 270, 360), ("L", 100, 130), ("A", *BOT_C, 0, 180),
+         ("L", 0, 50), ("A", *TOP_C, 180, 270)]],
     1: [[("M", 28, 28), ("L", 62, 0), ("L", 62, 180)]],
-    2: [[("M", 18.75, 12.5), ("Q", 25, 0, 50, 0), ("Q", 100, 0, 100, 50), ("Q", 100, 75, 87.5, 87.5),
-         ("L", 0, 180), ("L", 100, 180)]],
-    # 2, 3, 5, 6, 9 reuse the zero's quarter arcs (radius 50); their tails are the
-    # zero's bottom-left arc cut at its midpoint (18.75, 167.5)
-    3: [[("M", 18.75, 12.5), ("Q", 25, 0, 50, 0), ("Q", 100, 0, 100, 45), ("Q", 100, 90, 50, 90),
-         ("Q", 100, 90, 100, 135), ("Q", 100, 180, 50, 180), ("Q", 25, 180, 18.75, 167.5)]],
+    2: [[("A", *TOP_C, 225, 405), ("L", 0, 180), ("L", 100, 180)]],
+    # 3: the two circles cross at (80, 90) (53.13 degrees); a middle arm joins them
+    3: [[("A", *TOP_C, 225, 413.13), ("L", 44, 90)],
+        [("A", *BOT_C, -53.13, 135)]],
     4: [[("M", 74, 180), ("L", 74, 0), ("L", 0, 124), ("L", 100, 124)]],
-    5: [[("M", 92, 0), ("L", 12.5, 0), ("L", 12.5, 92.5), ("Q", 25, 80, 50, 80),
-         ("Q", 100, 80, 100, 130), ("Q", 100, 180, 50, 180), ("Q", 25, 180, 18.75, 167.5)]],
-    6: [[("M", 0, 130), ("Q", 0, 180, 50, 180), ("Q", 100, 180, 100, 130), ("Q", 100, 80, 50, 80),
-         ("Q", 0, 80, 0, 130), ("L", 0, 50), ("Q", 0, 0, 50, 0), ("Q", 75, 0, 81.25, 12.5)]],
+    5: [[("M", 92, 0), ("L", 14.64, 0), ("L", 14.64, 94.64), ("A", *BOT_C, 225, 495)]],
+    6: [[("A", *BOT_C, 180, 540), ("L", 0, 50), ("A", *TOP_C, 180, 315)]],
     7: [[("M", 0, 0), ("L", 100, 0), ("L", 36, 180)]],
-    8: [[("M", 50, 84), ("Q", 8, 84, 8, 42), ("Q", 8, 0, 50, 0), ("Q", 92, 0, 92, 42),
-         ("Q", 92, 84, 50, 84), ("Q", 0, 84, 0, 132), ("Q", 0, 180, 50, 180),
-         ("Q", 100, 180, 100, 132), ("Q", 100, 84, 50, 84)]],
-    9: [[("M", 100, 50), ("Q", 100, 0, 50, 0), ("Q", 0, 0, 0, 50), ("Q", 0, 100, 50, 100),
-         ("Q", 100, 100, 100, 50), ("L", 100, 130), ("Q", 100, 180, 50, 180), ("Q", 25, 180, 18.75, 167.5)]],
+    8: [[("A", 50, 42, 42, 90, 450), ("A", 50, 132, 48, 270, 630)]],
+    9: [[("A", *TOP_C, 0, -360), ("L", 100, 130), ("A", *BOT_C, 0, 135)]],
 }
 
 
 def dot(cx, cy, r):
-    return [("M", cx + r, cy), ("Q", cx + r, cy + r, cx, cy + r), ("Q", cx - r, cy + r, cx - r, cy),
-            ("Q", cx - r, cy - r, cx, cy - r), ("Q", cx + r, cy - r, cx + r, cy)]
+    return [("A", cx, cy, r, 0, 360)]
 
 
 # ---------------------------------------------------------------- AVM1
