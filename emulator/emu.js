@@ -261,7 +261,14 @@ async function main() {
     const r = await fetch("photos-index.json");
     if (r.ok) { photos = await r.json(); photos.forEach((p) => plower.set(p.toLowerCase(), p)); }
   } catch (e) { /* no key: no photos */ }
-  $("nphotos").textContent = photos.length ? `${photos.length} foto vere dal backup` : "foto non disponibili (serve la chiave d'accesso)";
+  if (photos.length) $("nphotos").textContent = `${photos.length} foto vere dal backup`;
+  else {
+    // no key cookie yet: ask for it here instead of in the address bar
+    $("nphotos").innerHTML = 'Foto private: chiave d\'accesso <input id="pkey" size="12" autocomplete="off"> <button id="pkeyok">Usa</button>';
+    const go = () => { const k = $("pkey").value.trim(); if (k) location.href = "/?k=" + encodeURIComponent(k); };
+    $("pkeyok").onclick = go;
+    $("pkey").onkeydown = (e) => { if (e.key === "Enter") go(); };
+  }
   document.querySelectorAll("#views button").forEach((b) => b.onclick = () => {
     let v = b.dataset.swf === "CLOCK" ? `CLOCK${S.clockIndex}.SWF` : b.dataset.swf;
     // the slideshow and the browser need MAIN.SWF as parent (MainSWF.*):
