@@ -344,6 +344,16 @@ checksum giusto: ciascuna copia completa da sola dà 69/69 file verificati e le
 due immagini ricomposte sono identiche. Risultato: `SPF4628-fw1777-E1.06-verified.bin`
 (hash nel [manifest](firmware/MANIFEST.md)), solo in `firmware/originals/`.
 
+### Trovato nel codice il perché dei dati sbagliati (Ghidra, 21:30 UTC circa)
+
+Nel driver `NAND648.DRV`, la lettura di pagina con tentativi (`FUN_8001fe10`), dopo
+fino a 1000 tentativi falliti per errore ECC non correggibile, esegue
+`if (r == 0x1100 || r == 0x1002) r = 0;`: **l'errore viene riportato come
+successo**. Il caricatore dei moduli nel kernel non controlla i checksum e usa
+solo la prima delle tre copie. Una pagina letta male arriva così dritta in memoria come
+codice, risorsa o foto: sono i glitch. Dettagli e punti di patch in
+[PROTOCOLLO](firmware/PROTOCOLLO.md#firmware-spf4628-17770000-driver-nand-e-caricatore-ghidra-2026-12-10).
+
 ## Prossimi passi concreti
 
 **Fisici (solo in ufficio, davanti alla cornice):**

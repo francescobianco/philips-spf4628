@@ -164,3 +164,38 @@ fase IN: per il sub 11 serve aggiungere una fase OUT (`sg_raw -s 4 -i FILE`).
 Primo test proposto, sola lettura: `AF` con 256 byte, CDB di 12 byte con
 CDB[8]=0x01 (lunghezza 0x0100 little-endian):
 `scripts/probe.sh --in 256 af0000000000000001000000`.
+
+## Firmware SPF4628 1777.0000: driver NAND e caricatore (Ghidra, 2026-12-10)
+
+Immagine verificata: `firmware/originals/spf4628/SPF4628-fw1777-E1.06-verified.bin`
+(hash nel [manifest](MANIFEST.md)). Moduli in due formati: con intestazione
+`KTCA` (40 byte: magic, entry, base di caricamento, fine BSS, dimensione immagine, …,
+inizio e dimensione BSS), oppure codice grezzo a indirizzo fisso. Basi
+ricavate allineando i `jal` agli inizi di funzione: `SYSCFG.SYS` (kernel)
+0x80000000, `NAND648.DRV` 0x80015b80, `KINIT.BIN` ~0x80002cf8.
+
+**`NAND648.DRV`** («nand.drv svn7663 Jul 26 2012»), MIPS32 LE:
+- `nand_read_entry` @0x80015f98 → lettura logica `FUN_80017470` → FTL.
+- `bch_ecc_correct` @0x8001de44 legge il controller BCH (registri 0xb00a00xx):
+  pagina «vergine» (bit 9 di 0xb00a0004) → 0 senza correzione; nessun errore → 0;
+  conteggio errori pari al massimo → **0x1002 (non correggibile)**; altrimenti corregge
+  i bit (XOR) e, oltre la soglia, stampa `RECLAIM_ECC` e restituisce 0x1080.
+- `FUN_8001fe10` legge una pagina con tentativi: su 0x1002 ritenta con
+  attese e reset del chip (fino a 1000 volte), e alla fine
+  **`if (r == 0x1100 || r == 0x1002) r = 0;`**: un errore non correggibile
+  diventa un successo e i dati sbagliati salgono come buoni. È il
+  comportamento misurato (≈1 settore su 1000 sbagliato senza errore).
+
+**Caricatore del kernel (`SYSCFG.SYS`)**:
+- `FUN_80001af0` (`fail to load %s`) → `FUN_80001d88` carica il modulo.
+- `FUN_8000331c` apre il file: nome in 8.3 maiuscolo, scansione della
+  tabella **della sola prima copia** (LFI 0x200–0x2000), FCB con settore e dimensione.
+  **Il checksum della voce (+0x1c) non viene letto e le copie 2 e 3 non vengono
+  usate.** `FUN_80001d88` legge l'header KTCA e carica a pagine da 4 KiB su richiesta.
+
+Punti di patch candidati (da valutare, nessuna modifica fatta):
+1. `FUN_8001fe10`: non mascherare 0x1002, o rileggere più volte e confrontare
+   (le riletture dello stesso settore nel dump tornavano giuste).
+2. Caricatore: verificare il checksum del modulo e, se errato, rileggere
+   o usare la copia 2/3. Con il caricamento a pagine serve un controllo per pagina
+   o una verifica completa al primo caricamento.
