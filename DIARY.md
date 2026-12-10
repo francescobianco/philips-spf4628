@@ -283,6 +283,19 @@ NAND, e lettura del firmware con i sotto-comandi 11 e 10). Dettagli e trappole
 Prossimo passo: AF da 256 byte sulla cornice, poi lettura del firmware via
 B0 11 → 10 per avere il firmware vero della SPF4628.
 
+### AF sulla cornice: sysinfo letto (21:05 UTC)
+
+`scripts/probe.sh --in 256 af0000000000000001000000` → Good, 256 byte,
+cornice sana dopo ([log](logs/probe-20261210T210547Z.log)). Contenuto:
+`SYS INFO`, `HWc9`; **`F648`** (stessa sigla dei blocchi di boot del
+PPX2340); intestazione firmware `FW` + 1de1:1101 + versione
+**`1777.0000.MT_`**, vendor/prodotto SDK `actions` / `media player`;
+BREC con firma `aa55` e checksum `0x1318`; **`0x394fe0` = 3 756 000
+settori** (la capacità del LUN 0) e **`0x3ba000` = 3 907 584 settori**
+logici in totale. Restano **151 584 settori (~74 MiB) non esposti al PC**:
+l'area firmware letta da `nand_adfu_read`. Prossimo passo: aggiungere a
+`probe.sh` la fase OUT e leggerla con B0 11 → 10.
+
 ## Prossimi passi concreti
 
 **Fisici (solo in ufficio, davanti alla cornice):**

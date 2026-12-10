@@ -119,6 +119,14 @@ USB ID or stops answering; logs go to `logs/probe-*.log`.
   may log I/O errors from the partition re-scan during the reset). Always
   send them with `--in 512`.
 
+- **The vendor opcodes are Actions' ADFU-over-mass-storage protocol**
+  (AM7X SDK), matched byte for byte against `g_file_storage.ko` of the
+  official PicoPix PPX2340 firmware: see `firmware/PROTOCOLLO.md`. `AF`
+  (GETSYSINFO, read-only) answered on the frame: firmware version
+  `1777.0000`, boot family `F648`, 3 756 000 exposed sectors out of
+  3 907 584 (~74 MiB hidden firmware area). **Never send `b0` with
+  sub-command 0 (CDB[9..10]=0): it runs `nand_logical_update()` unchecked.**
+
 ## Next steps (resume here)
 
 1. Insert a known readable SD card. Confirm its capacity with
