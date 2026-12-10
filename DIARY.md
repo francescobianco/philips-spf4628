@@ -635,3 +635,6 @@ Vault privato: `github.com/francescobianco/philips-spf4628-vault`
   - il 3 ha in alto e in basso gli archi dello zero; solo dove le due pance
     si incontrano gli archi sono più bassi (45 invece di 50), perché due
     archi interi non entrano in 180.
+- Anche 2 e 5 con gli archi dello zero:
+  - il 2: i due archi in alto, mezzo arco, poi la diagonale quasi tangente;
+  - il 5: pancia e coda dello zero, attaccate all'asta con mezzo arco.
