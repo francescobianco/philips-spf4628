@@ -1,5 +1,9 @@
 # Analysing a Philips SPF4628 diagnostic log
 
+> Project goal: the frame's NAND is worn and unstable, so the stock firmware
+> is unusable. We aim to **patch the firmware to handle the broken NAND**
+> (bad-block map / dummy data). Full story and plan: `DIARY.md`.
+
 Instructions for a coding agent (Claude Code, Codex, ...) asked to check a
 frame's state. `CLAUDE.md` points here.
 

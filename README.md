@@ -3,6 +3,12 @@
 Tools to check, repair and possibly reuse the **Philips SPF4628** digital
 photo frame from Linux.
 
+**Goal:** this frame's NAND is worn and unstable, so the stock firmware
+glitches and the frame is unusable. We are working towards **patching the
+firmware to cope with the broken NAND** (bad-block map / dummy data). See
+[DIARY.md](DIARY.md) for the premise, the log of what was done, and how to
+continue.
+
 ## Set up the PC once
 
 ```bash
@@ -61,6 +67,7 @@ projector and detaches its storage driver. `make init` installs
 | `udev/` | udev rules installed by `make init` |
 | `logs/` | diagnostic logs (shared, no personal data) |
 | `backups/` | images of the frame memory (git-ignored: your photos) |
+| `DIARY.md` | premise, activity log, and the firmware-patch plan |
 | `AGENTS.md` | how a coding agent should read the logs |
 
 ## Share your result
