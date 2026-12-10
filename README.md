@@ -14,7 +14,7 @@ photo frame from Linux.
    ./diagnose.sh          # asks for sudo
    ```
 
-3. It prints a summary and writes `logs/spf4628-<date>.log`.
+3. It shows its progress every 15 s and a summary at the end, and writes `logs/spf4628-<date>.log`.
    Open the repo with a coding agent (e.g. Claude Code) and ask it:
    *"analyse the latest log in logs/"*. `AGENTS.md` tells it how.
 
@@ -26,6 +26,12 @@ not touched. Options:
 
 **`backups/` contains your photos: it is git-ignored, do not publish it.**
 The log only counts files by extension and has no file names.
+
+## Plug it straight into the PC
+
+On a cheap USB hub the frame can make the hub drop the other devices on it
+(mouse lag, clicks lost; kernel log: `disabled by hub (EMI?)`). Use a port
+on the PC itself.
 
 ## Ubuntu/Debian: frame not showing up as a disk
 

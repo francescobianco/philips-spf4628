@@ -1,0 +1,306 @@
+
+===== HEADER =====
+tool=philips-spf4628/diagnose.sh
+script_version=2
+date_utc=20261210T162435Z
+kernel=6.8.0-155-generic arch=x86_64
+os=Ubuntu 24.04.5 LTS
+options write=yes backup=yes install_rule=yes
+tool_lsusb=yes
+tool_usb_modeswitch=yes
+tool_lsblk=yes
+tool_blkid=yes
+tool_fdisk=no
+tool_fsck.vfat=yes
+tool_sg_inq=no
+tool_sg_readcap=no
+tool_journalctl=yes
+
+===== USB =====
+idVendor               1de1
+idProduct              1101
+bcdDevice              0100
+manufacturer           ARTEK
+product                UDISK
+serial                 00000000000000000000000000000000
+speed                  480
+version                 2.00
+bMaxPower              20mA
+bmAttributes           c0
+busnum                 1
+devnum                 13
+power/runtime_status   active
+
+===== LSUSB -v =====
+$ lsusb -v -d 1de1:1101
+
+Bus 001 Device 013: ID 1de1:1101 Actions Microelectronics Co. Generic Display Device (Mass storage mode)
+Device Descriptor:
+  bLength                18
+  bDescriptorType         1
+  bcdUSB               2.00
+  bDeviceClass            0 [unknown]
+  bDeviceSubClass         0 [unknown]
+  bDeviceProtocol         0 
+  bMaxPacketSize0        64
+  idVendor           0x1de1 Actions Microelectronics Co.
+  idProduct          0x1101 Generic Display Device (Mass storage mode)
+  bcdDevice            1.00
+  iManufacturer           1 ARTEK
+  iProduct                2 UDISK
+  iSerial                 3 00000000000000000000000000000000
+  bNumConfigurations      1
+  Configuration Descriptor:
+    bLength                 9
+    bDescriptorType         2
+    wTotalLength       0x0020
+    bNumInterfaces          1
+    bConfigurationValue     1
+    iConfiguration          4 self-powered
+    bmAttributes         0xc0
+      Self Powered
+    MaxPower               20mA
+    Interface Descriptor:
+      bLength                 9
+      bDescriptorType         4
+      bInterfaceNumber        0
+      bAlternateSetting       0
+      bNumEndpoints           2
+      bInterfaceClass         8 Mass Storage
+      bInterfaceSubClass      5 SFF-8070i
+      bInterfaceProtocol     80 
+      iInterface              5 Mass Storage
+      Endpoint Descriptor:
+        bLength                 7
+        bDescriptorType         5
+        bEndpointAddress     0x84  EP 4 IN
+        bmAttributes            2
+          Transfer Type            Bulk
+          Synch Type               None
+          Usage Type               Data
+        wMaxPacketSize     0x0200  1x 512 bytes
+        bInterval               0
+      Endpoint Descriptor:
+        bLength                 7
+        bDescriptorType         5
+        bEndpointAddress     0x04  EP 4 OUT
+        bmAttributes            2
+          Transfer Type            Bulk
+          Synch Type               None
+          Usage Type               Data
+        wMaxPacketSize     0x0200  1x 512 bytes
+        bInterval               1
+Device Qualifier (for other device speed):
+  bLength                10
+  bDescriptorType         6
+  bcdUSB               2.00
+  bDeviceClass            0 [unknown]
+  bDeviceSubClass         0 [unknown]
+  bDeviceProtocol         0 
+  bMaxPacketSize0        64
+  bNumConfigurations      1
+Device Status:     0x0001
+  Self Powered
+[exit 0]
+
+===== KERNEL LOG (this boot, frame port 1-3.4.2) =====
+2026-12-10T16:06:20+01:00 <host> kernel: ACPI: SSDT 0x00000000944FB000 0025E8 (v02 CpuRef CpuSsdt  00003000 INTL 20180209)
+2026-12-10T16:06:20+01:00 <host> kernel: ACPI: SSDT 0x00000000944F6000 00445E (v02 SaSsdt SaSsdt   00003000 INTL 20180209)
+2026-12-10T16:06:20+01:00 <host> kernel: ACPI: SSDT 0x00000000944F2000 0032CD (v02 INTEL  IgfxSsdt 00003000 INTL 20180209)
+2026-12-10T16:06:20+01:00 <host> kernel: ahci 0000:00:17.0: flags: 64bit ncq sntf pm clo only pio slum part ems deso sadm sds 
+2026-12-10T16:06:20+01:00 <host> kernel: scsi host0: ahci
+2026-12-10T16:06:20+01:00 <host> kernel: scsi host1: ahci
+2026-12-10T16:06:20+01:00 <host> kernel: scsi host2: ahci
+2026-12-10T16:06:20+01:00 <host> kernel: scsi host3: ahci
+2026-12-10T16:06:20+01:00 <host> kernel:  sda: sda1
+2026-12-10T16:06:20+01:00 <host> kernel: sd 3:0:0:0: [sda] Attached SCSI disk
+2026-12-10T17:13:46+01:00 <host> kernel: usb 1-3.4.2: new high-speed USB device number 13 using xhci_hcd
+2026-12-10T17:13:46+01:00 <host> kernel: usb 1-3.4.2: New USB device found, idVendor=1de1, idProduct=1101, bcdDevice= 1.00
+2026-12-10T17:13:46+01:00 <host> kernel: usb 1-3.4.2: New USB device strings: Mfr=1, Product=2, SerialNumber=3
+2026-12-10T17:13:46+01:00 <host> kernel: usb 1-3.4.2: Product: UDISK
+2026-12-10T17:13:46+01:00 <host> kernel: usb 1-3.4.2: Manufacturer: ARTEK
+2026-12-10T17:13:46+01:00 <host> kernel: usb 1-3.4.2: SerialNumber: 00000000000000000000000000000000
+2026-12-10T17:13:47+01:00 <host> kernel: usb-storage 1-3.4.2:1.0: USB Mass Storage device detected
+2026-12-10T17:13:47+01:00 <host> kernel: scsi host4: usb-storage 1-3.4.2:1.0
+2026-12-10T17:14:15+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:14:50+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:15:35+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:24:17+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:24:23+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+
+===== USB_MODESWITCH =====
+993:ATTR{idVendor}=="1de1", ATTR{idProduct}=="1101", RUN+="usb_modeswitch '/%k'"
+2026-12-10T17:13:47+01:00 <host> systemd[1]: Created slice system-usb_modeswitch.slice - Slice /system/usb_modeswitch.
+2026-12-10T17:13:47+01:00 <host> systemd[1]: Starting usb_modeswitch@1-3.4.2.service - USB_ModeSwitch_1-3.4.2...
+2026-12-10T17:13:47+01:00 <host> usb_modeswitch[59957]: switch device 1de1:1101 on 001/013
+2026-12-10T17:14:07+01:00 <host> systemd[1]: usb_modeswitch@1-3.4.2.service: Deactivated successfully.
+2026-12-10T17:14:07+01:00 <host> systemd[1]: Finished usb_modeswitch@1-3.4.2.service - USB_ModeSwitch_1-3.4.2.
+installed /etc/udev/rules.d/41-philips-spf4628-no-modeswitch.rules
+override_rule_installed=yes
+
+===== STORAGE DRIVER =====
+interface 1-3.4.2:1.0 driver=NONE
+  binding usb-storage...
+interface 1-3.4.2:1.0 driver now=usb-storage
+block_device=/dev/sdb
+
+===== DISK IDENTITY /dev/sdb =====
+size_bytes=1923072000 logical_block=512
+removable=1 ro=0
+scsi vendor=Philips  model=DPF NAND         rev=1.00
+$ lsblk -b -o NAME,SIZE,TYPE,FSTYPE,LABEL,UUID,MOUNTPOINT,RO /dev/sdb
+NAME       SIZE TYPE FSTYPE LABEL      UUID MOUNTPOINT RO
+sdb  1923072000 disk vfat   PhotoFrame                  0
+[exit 0]
+$ blkid -p /dev/sdb
+/dev/sdb: LABEL="PhotoFrame" VERSION="FAT32" FSBLOCKSIZE="4096" BLOCK_SIZE="512" FSSIZE="1923072000" TYPE="vfat" USAGE="filesystem"
+[exit 0]
+fs_device=/dev/sdb fs_type=vfat
+
+===== READ TEST (whole disk, two passes) =====
+pass1 rc=0 errors=0 speed=6.88 MiB/s sha256=3ce6a6fd9958d8abd548c2739321a691ebfb49227af0b26b6eeaf1fe5594716b
+backup=backups/spf4628-20261210T162435Z.img
+pass2 sha256=c9da415c39556629cf52011dab83b1fd23630d5b4c339aadf0782bfe188c78eb
+read_stable=no
+distinct bytes in first 4 MiB: 256
+
+===== FILESYSTEM CHECK BEFORE =====
+fsck.fat 4.2 (2021-01-31)
+There is no backup boot sector.
+  Auto-creating backup boot block.
+Created backup of boot sector in sector 6
+No FSINFO sector
+  Not automatically creating it.
+FATs differ but appear to be intact.
+  Using first FAT.
+/REMINDER
+  Invalid '..' entry in the second slot. Fixing.
+Volume label 'PhotoFrame' stored in root directory and label '' stored in boot sector and different.
+  Auto-copying volume label from root directory to boot sector.
+
+Leaving filesystem unchanged.
+/dev/sdb: 61 files, 71702/468580 clusters
+fsck_before=errors(rc=1)
+
+===== CONTENT (counts only, no file names) =====
+ 1B-blocks      Used      Avail Use%
+1919303680 293691392 1625612288  16%
+files=56 dirs=4
+     55 jpeg
+
+===== WRITE TEST (one test file on the filesystem) =====
+write rc=0 speed=2.10 MiB/s, readback speed=6.20 MiB/s
+written=1c45fe8586dda790fd2c6dfa68f757612297eabbefab32558ca56afff929d0fa
+read   =1c45fe8586dda790fd2c6dfa68f757612297eabbefab32558ca56afff929d0fa
+readback_match=yes
+
+===== FILESYSTEM CHECK AFTER =====
+fsck.fat 4.2 (2021-01-31)
+There is no backup boot sector.
+  Auto-creating backup boot block.
+Created backup of boot sector in sector 6
+No FSINFO sector
+  Not automatically creating it.
+/REMINDER
+  Invalid '..' entry in the second slot. Fixing.
+Volume label 'PhotoFrame' stored in root directory and label '' stored in boot sector and different.
+  Auto-copying volume label from root directory to boot sector.
+
+Leaving filesystem unchanged.
+/dev/sdb: 61 files, 71702/468580 clusters
+fsck_after=errors(rc=1)
+
+===== KERNEL LOG DURING TESTS =====
+2026-12-10T17:32:14+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:32:14+01:00 <host> kernel: usb 1-3.4.3: USB disconnect, device number 24
+2026-12-10T17:32:14+01:00 <host> kernel: usb 1-3.4.3: new low-speed USB device number 25 using xhci_hcd
+2026-12-10T17:32:14+01:00 <host> kernel: usb 1-3.4.3: New USB device found, idVendor=0000, idProduct=3825, bcdDevice= 1.00
+2026-12-10T17:32:14+01:00 <host> kernel: usb 1-3.4.3: New USB device strings: Mfr=0, Product=1, SerialNumber=0
+2026-12-10T17:32:14+01:00 <host> kernel: usb 1-3.4.3: Product:  USB OPTICAL MOUSE
+2026-12-10T17:32:14+01:00 <host> kernel: input:  USB OPTICAL MOUSE as /devices/pci0000:00/0000:00:14.0/usb1/1-3/1-3.4/1-3.4.3/1-3.4.3:1.0/0003:0000:3825.007F/input/input141
+2026-12-10T17:32:14+01:00 <host> kernel: hid-generic 0003:0000:3825.007F: input,hidraw1: USB HID v1.11 Mouse [ USB OPTICAL MOUSE] on usb-0000:00:14.0-3.4.3/input0
+2026-12-10T17:32:16+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:32:16+01:00 <host> kernel: usb 1-3.4.3: USB disconnect, device number 25
+2026-12-10T17:32:16+01:00 <host> kernel: usb 1-3.4.3: new low-speed USB device number 26 using xhci_hcd
+2026-12-10T17:32:17+01:00 <host> kernel: usb 1-3.4.3: unable to read config index 0 descriptor/all
+2026-12-10T17:32:17+01:00 <host> kernel: usb 1-3.4.3: can't read configurations, error -32
+2026-12-10T17:32:17+01:00 <host> kernel: usb 1-3.4.3: new low-speed USB device number 27 using xhci_hcd
+2026-12-10T17:32:17+01:00 <host> kernel: usb 1-3.4.3: New USB device found, idVendor=0000, idProduct=3825, bcdDevice= 1.00
+2026-12-10T17:32:17+01:00 <host> kernel: usb 1-3.4.3: New USB device strings: Mfr=0, Product=1, SerialNumber=0
+2026-12-10T17:32:17+01:00 <host> kernel: usb 1-3.4.3: Product:  USB OPTICAL MOUSE
+2026-12-10T17:32:17+01:00 <host> kernel: input:  USB OPTICAL MOUSE as /devices/pci0000:00/0000:00:14.0/usb1/1-3/1-3.4/1-3.4.3/1-3.4.3:1.0/0003:0000:3825.0080/input/input142
+2026-12-10T17:32:17+01:00 <host> kernel: hid-generic 0003:0000:3825.0080: input,hidraw1: USB HID v1.11 Mouse [ USB OPTICAL MOUSE] on usb-0000:00:14.0-3.4.3/input0
+2026-12-10T17:32:38+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:32:38+01:00 <host> kernel: usb 1-3.4.3: USB disconnect, device number 27
+2026-12-10T17:32:38+01:00 <host> kernel: usb 1-3.4.3: new low-speed USB device number 28 using xhci_hcd
+2026-12-10T17:32:38+01:00 <host> kernel: usb 1-3.4.3: New USB device found, idVendor=0000, idProduct=3825, bcdDevice= 1.00
+2026-12-10T17:32:38+01:00 <host> kernel: usb 1-3.4.3: New USB device strings: Mfr=0, Product=1, SerialNumber=0
+2026-12-10T17:32:38+01:00 <host> kernel: usb 1-3.4.3: Product:  USB OPTICAL MOUSE
+2026-12-10T17:32:38+01:00 <host> kernel: input:  USB OPTICAL MOUSE as /devices/pci0000:00/0000:00:14.0/usb1/1-3/1-3.4/1-3.4.3/1-3.4.3:1.0/0003:0000:3825.0081/input/input143
+2026-12-10T17:32:38+01:00 <host> kernel: hid-generic 0003:0000:3825.0081: input,hidraw1: USB HID v1.11 Mouse [ USB OPTICAL MOUSE] on usb-0000:00:14.0-3.4.3/input0
+2026-12-10T17:32:42+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:32:42+01:00 <host> kernel: usb 1-3.4.3: USB disconnect, device number 28
+2026-12-10T17:32:42+01:00 <host> kernel: usb 1-3.4.3: new low-speed USB device number 29 using xhci_hcd
+2026-12-10T17:32:42+01:00 <host> kernel: usb 1-3.4.3: New USB device found, idVendor=0000, idProduct=3825, bcdDevice= 1.00
+2026-12-10T17:32:42+01:00 <host> kernel: usb 1-3.4.3: New USB device strings: Mfr=0, Product=1, SerialNumber=0
+2026-12-10T17:32:42+01:00 <host> kernel: usb 1-3.4.3: Product:  USB OPTICAL MOUSE
+2026-12-10T17:32:42+01:00 <host> kernel: input:  USB OPTICAL MOUSE as /devices/pci0000:00/0000:00:14.0/usb1/1-3/1-3.4/1-3.4.3/1-3.4.3:1.0/0003:0000:3825.0082/input/input144
+2026-12-10T17:32:42+01:00 <host> kernel: hid-generic 0003:0000:3825.0082: input,hidraw1: USB HID v1.11 Mouse [ USB OPTICAL MOUSE] on usb-0000:00:14.0-3.4.3/input0
+2026-12-10T17:32:47+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:32:47+01:00 <host> kernel: usb 1-3.4.3: USB disconnect, device number 29
+2026-12-10T17:32:48+01:00 <host> kernel: usb 1-3.4.3: new low-speed USB device number 30 using xhci_hcd
+2026-12-10T17:32:48+01:00 <host> kernel: usb 1-3.4.3: New USB device found, idVendor=0000, idProduct=3825, bcdDevice= 1.00
+2026-12-10T17:32:48+01:00 <host> kernel: usb 1-3.4.3: New USB device strings: Mfr=0, Product=1, SerialNumber=0
+2026-12-10T17:32:48+01:00 <host> kernel: usb 1-3.4.3: Product:  USB OPTICAL MOUSE
+2026-12-10T17:32:48+01:00 <host> kernel: input:  USB OPTICAL MOUSE as /devices/pci0000:00/0000:00:14.0/usb1/1-3/1-3.4/1-3.4.3/1-3.4.3:1.0/0003:0000:3825.0083/input/input145
+2026-12-10T17:32:48+01:00 <host> kernel: hid-generic 0003:0000:3825.0083: input,hidraw1: USB HID v1.11 Mouse [ USB OPTICAL MOUSE] on usb-0000:00:14.0-3.4.3/input0
+                                          exe="/usr/bin/dbus-daemon" sauid=103 hostname=? addr=? terminal=?'
+                                          exe="/usr/bin/dbus-daemon" sauid=103 hostname=? addr=? terminal=?'
+                                          exe="/usr/bin/dbus-daemon" sauid=103 hostname=? addr=? terminal=?'
+                                          exe="/usr/bin/dbus-daemon" sauid=103 hostname=? addr=? terminal=?'
+2026-12-10T17:33:34+01:00 <host> kernel: FAT-fs (sdb): Invalid FSINFO signature: 0x00000000, 0x00000000 (sector = 1)
+2026-12-10T17:33:34+01:00 <host> kernel: FAT-fs (sdb): Invalid FSINFO signature: 0x00000000, 0x00000000 (sector = 1)
+2026-12-10T17:33:38+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:33:38+01:00 <host> kernel: usb 1-3.4.3: USB disconnect, device number 30
+2026-12-10T17:33:38+01:00 <host> kernel: usb 1-3.4.3: new low-speed USB device number 31 using xhci_hcd
+2026-12-10T17:33:38+01:00 <host> kernel: usb 1-3.4.3: New USB device found, idVendor=0000, idProduct=3825, bcdDevice= 1.00
+2026-12-10T17:33:38+01:00 <host> kernel: usb 1-3.4.3: New USB device strings: Mfr=0, Product=1, SerialNumber=0
+2026-12-10T17:33:38+01:00 <host> kernel: usb 1-3.4.3: Product:  USB OPTICAL MOUSE
+2026-12-10T17:33:38+01:00 <host> kernel: input:  USB OPTICAL MOUSE as /devices/pci0000:00/0000:00:14.0/usb1/1-3/1-3.4/1-3.4.3/1-3.4.3:1.0/0003:0000:3825.0084/input/input146
+2026-12-10T17:33:38+01:00 <host> kernel: hid-generic 0003:0000:3825.0084: input,hidraw1: USB HID v1.11 Mouse [ USB OPTICAL MOUSE] on usb-0000:00:14.0-3.4.3/input0
+2026-12-10T17:33:42+01:00 <host> kernel: FAT-fs (sdb): Invalid FSINFO signature: 0x00000000, 0x00000000 (sector = 1)
+2026-12-10T17:33:42+01:00 <host> kernel: FAT-fs (sdb): Invalid FSINFO signature: 0x00000000, 0x00000000 (sector = 1)
+2026-12-10T17:33:45+01:00 <host> kernel: FAT-fs (sdb): Invalid FSINFO signature: 0x00000000, 0x00000000 (sector = 1)
+
+===== SUMMARY =====
+verdict=READ_UNSTABLE
+usb_present=yes
+usb_id=1de1:1101
+usb_manufacturer=ARTEK
+usb_product=UDISK
+usb_speed=480
+modeswitch_rule_matches=yes
+modeswitch_ran=yes
+override_rule_installed=yes
+rebind_done=yes
+storage_driver_bound=yes
+block_device=/dev/sdb
+disk_size_bytes=1923072000
+disk_ro=0
+partitions=0
+fs_device=/dev/sdb
+fs_type=vfat
+read_pass1=ok
+read_errors=0
+read_mbs=6.88
+read_stable=no
+backup_file=backups/spf4628-20261210T162435Z.img
+fsck_before=errors(rc=1)
+write_test=ok
+write_mbs=2.10
+readback_mbs=6.20
+readback_match=yes
+fsck_after=errors(rc=1)
+kernel_io_errors=1
+
+===== END =====

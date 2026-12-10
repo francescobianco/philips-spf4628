@@ -42,7 +42,7 @@ for a in "$@"; do
     esac
 done
 
-SCRIPT_VERSION="3"
+SCRIPT_VERSION="5"
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
 LOG_DIR="$REPO_DIR/logs"
 BACKUP_DIR="$REPO_DIR/backups"
@@ -64,20 +64,34 @@ S[fsck_before]=skipped; S[fsck_after]=skipped; S[write_test]=skipped
 S[write_mbs]=0; S[readback_mbs]=0; S[readback_match]=unknown; S[kernel_io_errors]=0
 S[disk_size_bytes]=0; S[block_device]=none; S[storage_driver_bound]=no
 
-section() { printf '\n===== %s ===== [%s]\n' "$1" "$(date +%T)"; }
-# Prints the progress of a running dd every 15 s (dd writes it to $1).
-progress_watch() {   # $1 dd stderr file, $2 total bytes, $3 label
-    local start last pct el
-    start=$(date +%s)
+section() {
+    printf '\n===== %s ===== [%s]\n' "$1" "$(date +%T)"
+    [ -n "${WORK:-}" ] && printf '%s\n%s\n' "$1" "$(date +%s)" > "$WORK/step"
+}
+# Heartbeat: every 15 s prints what is running, so the run never looks
+# stuck. During a long dd ($WORK/ddfile = "errfile total label") it prints
+# percentage, speed and time left instead.
+heartbeat() {
+    local step since el last pct ddf total label ds
     while sleep 15; do
-        last=$(tr '\r' '\n' < "$1" 2>/dev/null | grep -E '^[0-9]+ bytes' | tail -n1 | cut -d' ' -f1)
-        [ -n "$last" ] || continue
-        el=$(( $(date +%s) - start )); pct=$(( last * 100 / $2 ))
-        printf '  [%s] %s: %s%% (%s / %s MiB, %s MiB/s, ~%s s left)\n' "$(date +%T)" "$3" "$pct" \
-            $(( last / 1048576 )) $(( $2 / 1048576 )) $(( last / 1048576 / (el>0?el:1) )) \
-            $(( last > 0 ? (($2 - last) * el / last) : 0 ))
+        { read -r step; read -r since; } 2>/dev/null < "$WORK/step" || continue
+        el=$(( $(date +%s) - since ))
+        if read -r ddf total label 2>/dev/null < "$WORK/ddfile"; then
+            last=$(tr '\r' '\n' < "$ddf" 2>/dev/null | grep -E '^[0-9]+ bytes' | tail -n1 | cut -d' ' -f1)
+            ds=$(stat -c %Y "$WORK/ddfile"); el=$(( $(date +%s) - ds ))
+            if [ -n "$last" ] && [ "$last" -gt 0 ]; then
+                pct=$(( last * 100 / total ))
+                printf '  [%s] working: %s %s%% (%s / %s MiB, %s MiB/s, ~%s s left)\n' "$(date +%T)" \
+                    "$label" "$pct" $(( last / 1048576 )) $(( total / 1048576 )) \
+                    $(( last / 1048576 / (el > 0 ? el : 1) )) $(( (total - last) * el / last ))
+                continue
+            fi
+        fi
+        printf '  [%s] working: %s (%s s)\n' "$(date +%T)" "$step" "$el"
     done
 }
+dd_start() { echo "$1 $2 $3" > "$WORK/ddfile"; }   # errfile total label
+dd_stop() { rm -f "$WORK/ddfile"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 run() { printf '$ %s\n' "$*"; "$@" 2>&1; printf '[exit %s]\n' "$?"; }
 now() { date +%s.%N; }
@@ -219,29 +233,60 @@ if [ "$DO_BACKUP" = yes ] && [ "${S[disk_size_bytes]}" -le $MAX_IMAGE_BYTES ]; t
     mkdir -p "$BACKUP_DIR"; IMG="$BACKUP_DIR/spf4628-$STAMP.img"
 fi
 TO=$(( 120 + S[disk_size_bytes] / 1048576 ))     # >= 1 MiB/s or give up
-t1=$(now)
-echo "pass 1: reading ${S[disk_size_bytes]} bytes, progress every 15 s"
-progress_watch "$WORK/dd1.err" "${S[disk_size_bytes]}" "read pass 1" & PW=$!
-timeout "$TO" dd if="$DEV" bs=1M iflag=direct conv=noerror,sync status=progress 2>"$WORK/dd1.err" \
-    | tee "$IMG" | sha256sum | cut -d' ' -f1 > "$WORK/sha1"
-rc1=${PIPESTATUS[0]}; t2=$(now); kill $PW 2>/dev/null; wait $PW 2>/dev/null
-S[read_errors]=$(grep -c "error" "$WORK/dd1.err")
+CHUNKS=$(( (S[disk_size_bytes] + 1048575) / 1048576 ))
+# Each pass records one md5 per 1 MiB chunk, so the passes can be compared
+# chunk by chunk.
+read_pass() {   # $1 pass number, $2 copy destination (/dev/null or image)
+    dd_start "$WORK/dd$1.err" "${S[disk_size_bytes]}" "read-pass-$1"
+    timeout "$TO" dd if="$DEV" bs=1M iflag=direct conv=noerror,sync status=progress 2>"$WORK/dd$1.err" \
+        | tee "$2" | split -b 1M -a 6 --filter='md5sum' - | cut -d' ' -f1 > "$WORK/chunks$1"
+    local rc=${PIPESTATUS[0]}; dd_stop; return "$rc"
+}
+echo "pass 1: reading ${S[disk_size_bytes]} bytes ($CHUNKS chunks of 1 MiB), progress every 15 s"
+t1=$(now); read_pass 1 "$IMG"; rc1=$?; t2=$(now)
+S[read_errors]=$(tr '\r' '\n' < "$WORK/dd1.err" | grep -c "error")
 S[read_mbs]=$(mbs "${S[disk_size_bytes]}" "$(awk -v a="$t1" -v b="$t2" 'BEGIN{print b-a}')")
 S[read_pass1]=$([ "$rc1" = 0 ] && [ "${S[read_errors]}" = 0 ] && echo ok || echo fail)
-echo "pass1 rc=$rc1 errors=${S[read_errors]} speed=${S[read_mbs]} MiB/s sha256=$(cat "$WORK/sha1")"
+echo "pass1 rc=$rc1 errors=${S[read_errors]} speed=${S[read_mbs]} MiB/s chunks=$(wc -l < "$WORK/chunks1")"
 tr '\r' '\n' < "$WORK/dd1.err" | grep -v -E '^[0-9]+ bytes|^$' | head -n 20
 if [ "$IMG" != /dev/null ]; then
     S[backup_file]="backups/$(basename "$IMG")"
+    truncate -s "${S[disk_size_bytes]}" "$IMG"   # drop conv=sync padding of the last block
     sha256sum "$IMG" | sed "s|  .*|  $(basename "$IMG")|" > "$IMG.sha256"
     echo "backup=${S[backup_file]}"
 fi
-progress_watch "$WORK/dd2.err" "${S[disk_size_bytes]}" "read pass 2" & PW=$!
-timeout "$TO" dd if="$DEV" bs=1M iflag=direct conv=noerror,sync status=progress 2>"$WORK/dd2.err" \
-    | sha256sum | cut -d' ' -f1 > "$WORK/sha2"
-kill $PW 2>/dev/null; wait $PW 2>/dev/null
-echo "pass2 sha256=$(cat "$WORK/sha2")"
-S[read_stable]=$(cmp -s "$WORK/sha1" "$WORK/sha2" && echo yes || echo no)
-echo "read_stable=${S[read_stable]}"
+echo "pass 2: reading again to compare"
+read_pass 2 /dev/null
+paste -d' ' "$WORK/chunks1" "$WORK/chunks2" | awk '$1!=$2{print NR-1}' > "$WORK/diff"
+S[read_diff_chunks]=$(wc -l < "$WORK/diff")
+S[read_stable]=$([ "${S[read_diff_chunks]}" = 0 ] && echo yes || echo no)
+echo "read_stable=${S[read_stable]} differing_chunks=${S[read_diff_chunks]} of $CHUNKS"
+
+# FAT layout from the boot sector, to tell metadata areas from photo data.
+bs=$(dd if="$DEV" bs=512 count=1 iflag=direct status=none | od -An -v -tu1 | tr -s ' ' '\n' | grep .)
+byte() { echo "$bs" | sed -n "$(( $1 + 1 ))p"; }
+rsv=$(( $(byte 14) + 256 * $(byte 15) )); nfat=$(byte 16)
+spf=$(( $(byte 36) + 256*$(byte 37) + 65536*$(byte 38) + 16777216*$(byte 39) ))
+fat_end=$(( rsv + nfat * spf ))
+echo "fat_layout reserved_sectors=$rsv fats=$nfat sectors_per_fat=$spf data_starts_at_sector=$fat_end ($(( fat_end * 512 / 1048576 )) MiB)"
+
+S[pass3_eq_pass1]=0; S[pass3_eq_pass2]=0; S[pass3_new]=0; S[diff_in_fat_area]=0
+if [ "${S[read_diff_chunks]}" -gt 0 ]; then
+    echo "pass 3: re-reading the differing chunks (at most 300)"
+    echo "chunk  offset_MiB  area  pass1                             pass2                             pass3"
+    head -n 300 "$WORK/diff" | while read -r i; do
+        h1=$(sed -n "$(( i + 1 ))p" "$WORK/chunks1"); h2=$(sed -n "$(( i + 1 ))p" "$WORK/chunks2")
+        h3=$(dd if="$DEV" bs=1M skip="$i" count=1 iflag=direct conv=noerror,sync status=none | md5sum | cut -d' ' -f1)
+        area=data; [ $(( i * 2048 )) -lt "$fat_end" ] && area=fat
+        if [ "$h3" = "$h1" ]; then w=pass1; elif [ "$h3" = "$h2" ]; then w=pass2; else w=new; fi
+        printf '%-6s %-11s %-5s %s %s %s =%s\n' "$i" "$i" "$area" "$h1" "$h2" "$h3" "$w"
+    done | tee "$WORK/pass3"
+    S[pass3_eq_pass1]=$(grep -c '=pass1$' "$WORK/pass3")
+    S[pass3_eq_pass2]=$(grep -c '=pass2$' "$WORK/pass3")
+    S[pass3_new]=$(grep -c '=new$' "$WORK/pass3")
+    S[diff_in_fat_area]=$(awk '$3=="fat"' "$WORK/pass3" | wc -l)
+    echo "pass3 summary: same_as_pass1=${S[pass3_eq_pass1]} same_as_pass2=${S[pass3_eq_pass2]} different_again=${S[pass3_new]} in_fat_area=${S[diff_in_fat_area]}"
+fi
 # Is the content all zeros / all 0xFF (erased or dead flash)?
 if [ "$IMG" != /dev/null ]; then
     echo "distinct bytes in first 4 MiB: $(head -c 4194304 "$IMG" | od -An -v -tx1 | tr -s ' ' '\n' | sort -u | grep -c .)"
@@ -319,7 +364,9 @@ fi
 
 section "KERNEL LOG DURING TESTS"
 kernel_log "$T0" | grep -vE "audit:|apparmor" | tail -n 60
-S[kernel_io_errors]=$(kernel_log "$T0" | grep -cE "I/O error|critical medium error|Buffer I/O|reset high-speed USB|device descriptor read|FAT-fs.*error")
+# Only lines about the frame (its disk or its USB port), not other devices.
+S[kernel_io_errors]=$(kernel_log "$T0" | grep -E "\b$B\b|usb ${PORT}[: ]|usb-storage ${PORT}" \
+    | grep -cE "I/O error|critical medium error|Buffer I/O|reset high-speed USB|device descriptor read|FAT-fs.*error")
 }
 
 summary() {
@@ -342,7 +389,8 @@ S[verdict]=$v
 for k in verdict usb_present usb_id usb_manufacturer usb_product usb_speed \
          modeswitch_rule_matches modeswitch_ran override_rule_installed rebind_done \
          storage_driver_bound block_device disk_size_bytes disk_ro partitions fs_device fs_type \
-         read_pass1 read_errors read_mbs read_stable backup_file fsck_before \
+         read_pass1 read_errors read_mbs read_stable read_diff_chunks \
+         pass3_eq_pass1 pass3_eq_pass2 pass3_new diff_in_fat_area backup_file fsck_before \
          write_test write_mbs readback_mbs readback_match fsck_after kernel_io_errors; do
     echo "$k=${S[$k]:-none}"
 done
@@ -353,10 +401,13 @@ section "END"
 # log can be followed while the run is going (tail -f logs/latest.log).
 ln -sfn "$(basename "$LOG")" "$LOG_DIR/latest.log"
 exec 3>&1 4>&2
-exec > >(tee "$LOG") 2>&1
+HOST_RE=$(hostname | sed 's/[.[\*^$/]/\\&/g')
+exec > >(sed -u "s/\b$HOST_RE\b/<host>/g" | tee "$LOG") 2>&1   # no host name in shared logs
 TEE_PID=$!
 echo "Live log: logs/$(basename "$LOG")  (follow it with: tail -f logs/latest.log)"
+heartbeat & HB_PID=$!
 main; summary
+kill "$HB_PID" 2>/dev/null; wait "$HB_PID" 2>/dev/null
 exec 1>&3 2>&4 3>&- 4>&-
 wait "$TEE_PID" 2>/dev/null
 echo

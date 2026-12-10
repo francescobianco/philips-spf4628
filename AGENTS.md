@@ -25,7 +25,7 @@ sections that explain it.
 | DRIVER_BOUND_NO_DISK | driver bound, no `sdX` | INQUIRY failed: kernel log lines for the port; try another USB port, no hub |
 | DISK_NO_MEDIUM | disk of size 0 | internal memory not ready or not seen by the frame's chip |
 | READ_ERRORS | first full read had errors | worn or failing flash; the backup image holds what could be read (zero-filled where not) |
-| READ_UNSTABLE | two full reads differ | flaky flash or USB link; repeat on another port before blaming the flash |
+| READ_UNSTABLE | two full reads differ (`read_diff_chunks` > 0) | look at the pass 3 table: `different_again` > 0 means chunks that return random data (weak NAND or bad link); `same_as_pass2` only means the content changed once (the frame's firmware moved data). `diff_in_fat_area` > 0 is the dangerous case: metadata can break. Repeat with the frame plugged straight into the PC, no hub, before blaming the flash |
 | NO_FILESYSTEM | readable but no filesystem | memory erased or corrupted; reformatting from the frame's own menu is the safe fix |
 | WRITE_FAILED | test file not written or read back wrong | flash cannot hold new data reliably |
 | WRITE_PROTECTED | kernel sees the device as read-only | firmware protects the memory |
@@ -46,6 +46,33 @@ sections that explain it.
   worn flash, or a USB 1.1 path (`usb_speed=12`).
 - Write test writes one 16 MiB file named `.spf4628-diag-test.bin` at the
   filesystem root and deletes it. If a log shows it still present, delete it.
+
+## Known issues
+
+- **Cheap USB hubs**: with the frame on a hub, other devices on that hub
+  (mouse, keyboard) can be dropped by the kernel with
+  `usb X-Y-portN: disabled by hub (EMI?), re-enabling...`, which feels
+  like mouse lag. It started as soon as the frame was plugged in, before
+  any test, and got more frequent during the full reads. Plug the frame
+  straight into the PC. Those lines are about the other device, not the frame.
+- **The firmware's own FAT is non-standard**: `fsck.vfat -n` always reports
+  "no backup boot sector", "No FSINFO sector", an empty boot-sector
+  label, and the kernel logs `Invalid FSINFO signature` at every mount.
+  These come from the frame's formatter and are harmless. "FATs differ"
+  and `Invalid '..' entry` in `/REMINDER` are real but small: both were
+  the same before and after the write test, so the test did not cause them.
+
+## Reference frame (first log, 2026-12-10)
+
+`logs/spf4628-20261210T162435Z.log`: 1de1:1101 ARTEK/UDISK, SCSI
+"Philips DPF NAND" rev 1.00, 1 923 072 000 bytes, FAT32 on the whole
+disk (no partition table), label PhotoFrame, 32 reserved sectors, 2 FATs
+of 3661 sectors. Reads at ~6.9 MiB/s, writes at ~2.1 MiB/s. Verdict:
+READ_UNSTABLE (two passes differed; script version 2, no per-chunk detail
+yet). The write test passed. The frame was on a hub that was dropping the mouse.
+Owner's report: the frame was retired because in normal use it showed
+glitches and errors that looked like software faults; they suspected an
+internal hardware fault. That fits unstable reads from the NAND.
 
 ## Rules for the agent
 
