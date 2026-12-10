@@ -39,3 +39,9 @@ backups/
 # original software: only the manifest is public
 firmware/originals/
 firmware/*.gpg
+
+# emulator: Ruffle and the frame's own UI files are linked in locally, never committed
+emulator/ruffle
+emulator/assets
+emulator/assets-index.json
+emulator/photo

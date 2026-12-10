@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>SPF4628 — emulatore interfaccia</title>
+<style>
+  :root { color-scheme: light; --bg:#ffffff; --fg:#1d1d1f; --mut:#86868b; --line:#ececec; --acc:#0a66c2; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  header { padding:22px 28px 0; display:flex; gap:16px; align-items:baseline; }
+  header h1 { font-size:17px; margin:0; font-weight:600; }
+  header span { color:var(--mut); font-size:13px; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:28px; padding:12px 28px 28px; align-items:start; }
+  #stage { position:relative; width:100%; max-width:1100px; margin:0 auto; }
+  #stage > img.photo { width:100%; display:block; user-select:none; }
+  #screen { position:absolute; left:0; top:0; width:800px; height:600px; transform-origin:0 0; background:#000; overflow:hidden; }
+  #screen > * { position:absolute; inset:0; width:800px; height:600px; }
+  #bg { object-fit:cover; }
+  #player ruffle-player, #player ruffle-embed { width:800px; height:600px; display:block; }
+  #glass { pointer-events:none; background:linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,0) 40%); }
+  aside { display:flex; flex-direction:column; gap:14px; min-width:0; }
+  fieldset { border:0; border-top:1px solid var(--line); padding:12px 0 4px; margin:0; }
+  legend { color:var(--mut); font-size:11px; letter-spacing:.06em; text-transform:uppercase; padding:0 8px 0 0; }
+  label { display:flex; gap:8px; align-items:center; margin:4px 0; }
+  select, input, button { font:inherit; color:var(--fg); background:#fff; border:1px solid var(--line); border-radius:6px; padding:3px 6px; }
+  input[type=checkbox] { padding:0; }
+  button { padding:4px 10px; cursor:pointer; }
+  button:hover { border-color:var(--acc); }
+  #log { height:260px; overflow:auto; font:11.5px/1.4 ui-monospace, monospace; color:#555; background:#fafafa; border-radius:6px; padding:8px; white-space:pre-wrap; }
+  #log .u { color:#c4661f; } #log .t { color:var(--mut); }
+  .note { color:var(--mut); font-size:12px; }
+  @media (max-width: 1000px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Philips SPF4628 — anteprima dell'interfaccia</h1>
+  <span>SWF originali della cornice in Ruffle, firmware simulato in JavaScript</span>
+</header>
+<main>
+  <div id="stage">
+    <img class="photo" id="photo" src="photo/front.jpg" alt="Cornice Philips SPF4628, vista frontale">
+    <div id="screen">
+      <img id="bg" alt="">
+      <div id="player"></div>
+      <div id="glass"></div>
+    </div>
+  </div>
+  <aside>
+    <fieldset>
+      <legend>Schermata</legend>
+      <label>File <select id="swf"></select></label>
+      <label>Sfondo <select id="bgsel"><option value="">automatico</option></select></label>
+      <label><button id="reload">Ricarica</button><button id="focus">Dai il fuoco (tastiera)</button></label>
+    </fieldset>
+    <fieldset>
+      <legend>Orologio simulato</legend>
+      <label>Ora <input id="time" type="time" step="1"> <button id="now">adesso</button></label>
+      <label>Formato <select id="fmt"><option value="24">24 ore</option><option value="12">12 ore</option></select></label>
+      <label>Sveglia <input id="alarm" type="time"> <input id="alarmOn" type="checkbox"> attiva</label>
+    </fieldset>
+    <fieldset>
+      <legend>Chiamate al firmware (<span id="ncalls">0</span>, in arancio quelle non simulate)</legend>
+      <div id="log"></div>
+      <label><button id="clear">Pulisci</button><input id="quiet" type="checkbox" checked> nascondi letture dell'ora</label>
+    </fieldset>
+    <p class="note">Tasti: frecce, Invio, Esc/Backspace come i pulsanti della cornice (da verificare).
+    È un'anteprima della grafica e della logica Flash, non del processore: velocità e colori del pannello possono differire.</p>
+  </aside>
+</main>
+<script src="ruffle/ruffle.js"></script>
+<script src="emu.js"></script>
+</body>
+</html>

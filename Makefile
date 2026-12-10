@@ -17,10 +17,13 @@ diagnose:
 diagnose-ro:
 	@scripts/diagnose.sh --no-write --no-backup
 
-.PHONY: vault-pack vault-unpack vault-verify
+.PHONY: vault-pack vault-unpack vault-verify emulator
 vault-pack:        ## encrypt firmware/originals/ (gpg, AES256)
 	@scripts/vault.sh pack
 vault-unpack:      ## make vault-unpack ARCHIVE=path.tar.gpg
 	@scripts/vault.sh unpack "$(ARCHIVE)"
 vault-verify:      ## check originals against firmware/MANIFEST.md
 	@scripts/vault.sh verify $(DIR)
+
+emulator:          ## preview the frame UI on http://127.0.0.1:12080/
+	scripts/emulator.sh

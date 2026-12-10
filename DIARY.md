@@ -454,6 +454,22 @@ con modifiche puntuali e senza toccare il codice. Cosa c'è già:
   ricostruito, poi la copia di riserva), dopo il collaudo con byte cambiato.
   Da capire prima: cosa verifica `CHECKSUM.BIN`, e se l'app ripiega sulla copia di riserva.
 
+### Emulatore dell'interfaccia (2026-12-10, 23:05 UTC)
+
+`make emulator` (`scripts/emulator.sh`, `HOST=0.0.0.0` o un IP per la rete, porta 12080):
+pagina bianca con la foto frontale ufficiale della cornice (scaricata in
+`~/opt/spf4628-frame/`, non nel repo) e lo schermo 800×600 agganciato in prospettiva.
+Gli SWF originali girano in **Ruffle** (`~/opt/ruffle/web`, nightly 2026-12-10, zip
+sha256 ce39dd6f…050c). Le 293 chiamate native (`sys_*`, `pe_*`, `locale_*`, `ml_*`, `fl_*`…,
+lista in `emulator/natives.json`) sono funzioni JavaScript simulate in `emulator/emu.js`,
+registrate in un pannello. I file vengono da `userC-good/`, ricomposto per maggioranza dalle tre
+copie lette dell'area utente (4 file su 190 differivano), con `scripts/fat-extract.py`.
+Funziona: il menu principale (`MAIN.SWF`) e i quadranti (`CLOCKn.SWF`) si disegnano.
+Da fare: i tasti non navigano ancora (la cornice usa codici tasto suoi, da trovare); le
+lancette restano a 12:00 perché il loro `onEnterFrame` parte solo con un'inizializzazione
+che probabilmente fa `MAIN.SWF`/il firmware (serve disassemblare l'AVM1, per esempio con ffdec);
+i testi sono i nomi `IDS_*` senza prefisso finché non decodifichiamo `FUI.RES`.
+
 ## Prossimi passi concreti
 
 **Fisici (solo in ufficio, davanti alla cornice):**

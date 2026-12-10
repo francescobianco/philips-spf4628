@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Extract all files from a FAT12/16 image (read-only, no mtools needed).
+
+Usage: scripts/fat-extract.py IMAGE OUTDIR
+Long names are used when present (VFAT LFN), else 8.3. Uses the first FAT.
+"""
+import struct
+import sys
+from pathlib import Path
+
+
+def main(img, out):
+    d = Path(img).read_bytes()
+    bps, spc, rsv, nfat, nroot, tot16, _, fatsz = struct.unpack_from("<HBHBHHBH", d, 11)
+    fat = d[rsv * bps:(rsv + fatsz) * bps]
+    root_off = (rsv + nfat * fatsz) * bps
+    data_off = root_off + nroot * 32
+    csize = spc * bps
+    fat12 = (tot16 or struct.unpack_from("<I", d, 32)[0]) // spc < 4085
+
+    def nxt(c):
+        if fat12:
+            v = struct.unpack_from("<H", fat, c * 3 // 2)[0]
+            v = v >> 4 if c & 1 else v & 0xFFF
+            return v if v < 0xFF8 else None
+        v = struct.unpack_from("<H", fat, c * 2)[0]
+        return v if v < 0xFFF8 else None
+
+    def chain(c):
+        seen = set()
+        while c and c >= 2 and c not in seen:
+            seen.add(c); yield c; c = nxt(c)
+
+    def read(c, size=None):
+        b = b"".join(d[data_off + (x - 2) * csize:data_off + (x - 1) * csize] for x in chain(c))
+        return b if size is None else b[:size]
+
+    def entries(raw):
+        lfn = {}
+        for i in range(0, len(raw), 32):
+            e = raw[i:i + 32]
+            if e[0] == 0: break
+            if e[0] == 0xE5: lfn = {}; continue
+            if e[11] == 0x0F:
+                seq = e[0] & 0x1F
+                lfn[seq] = (e[1:11] + e[14:26] + e[28:32]).decode("utf-16le", "ignore").split("\0")[0]
+                continue
+            if e[11] & 0x08: lfn = {}; continue
+            short = e[0:8].decode("latin1").rstrip() + ("." + e[8:11].decode("latin1").rstrip() if e[8:11].strip() else "")
+            name = "".join(lfn[k] for k in sorted(lfn)) if lfn else short
+            lfn = {}
+            if name in (".", ".."): continue
+            yield name, e[11], struct.unpack_from("<H", e, 26)[0], struct.unpack_from("<I", e, 28)[0]
+
+    def walk(raw, path):
+        for name, attr, clus, size in entries(raw):
+            name = "".join(ch for ch in name if ch.isprintable() and ch != "\uffff").strip() or f"_noname_{clus}"
+            p = path / name.replace("/", "_")
+            if attr & 0x10:
+                p.mkdir(parents=True, exist_ok=True)
+                walk(read(clus), p)
+            else:
+                p.write_bytes(read(clus, size) if clus else b"")
+                print(f"{size:9d} {p.relative_to(out)}")
+
+    out = Path(out); out.mkdir(parents=True, exist_ok=True)
+    walk(d[root_off:data_off], out)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3: sys.exit(__doc__)
+    main(*sys.argv[1:])
