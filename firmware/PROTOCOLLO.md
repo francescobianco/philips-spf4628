@@ -109,3 +109,19 @@ differisce da quella cercata per la memoria interna. Il percorso analizzato
 dimostra il riconoscimento mediante descrittori storage in questa versione.
 La compatibilità complessiva e l’uso di CB, CC o EE da parte di altre
 routine/versioni restano da verificare. [Identità SCSI osservata](../logs/spf4628-20261210T163802Z.log)
+
+### Verifica con Ghidra 12.2 (2026-12-10)
+
+Analisi headless di `PhotoManager.exe`, `util.dll` e `stoppm.exe` con uno
+script che elenca ogni chiamata a `DeviceIoControl` e ogni costante IOCTL
+SCSI/storage (`0x4D004`, `0x4D014`, `0x2D1400`, `0x70000`, `0x560000` e altre).
+Esiste **una sola** chiamata, a `0x418ac9`, con codice `0x2D1400`
+(`IOCTL_STORAGE_QUERY_PROPERTY`). Nessuna costante di SCSI pass-through,
+nessuna stringa `1de1`, `DPF`, `UDISK`, firmware o upgrade. `util.dll` e
+`stoppm.exe` non importano `DeviceIoControl`.
+
+Conclusione: PhotoManager 1.0.1.6 riconosce la cornice dai descrittori
+storage e poi lavora a livello di file system. **Non invia CB, CC né EE** e
+non contiene un percorso di aggiornamento firmware. I percorsi sorgente
+(`D:\SVNRoot\draft\alex\Photo Frame\...`, «Auto Run Software for Photo
+Frame») indicano un software dell'OEM con marchio Philips.
