@@ -267,6 +267,22 @@ vendor (`usb_debug`, «invalid vendor cmd») va ancora collegato a CB/CC/EE.
 Scartati: Sony DPF-D830 (MStar), Transcend PF700 (Amlogic), Kodak (Amlogic),
 Rollei e Hama (nessun firmware pubblicato).
 
+### I comandi CB/CC sono ADFU dell'SDK Actions (disassemblaggio PPX2340)
+
+Nel firmware del PPX2340, `g_file_storage.ko` gestisce gli stessi opcode
+della nostra cornice con lo **stesso codice**: CB = `ADFU_TEST_READY`
+risponde `ff 00`, CC = `ADFU_GETDISK` stampa `1de1:1101` solo sul primo
+LUN, altrimenti zeri. Coincidono con le risposte della SPF4628 byte per
+byte: l'ipotesi OEM è confermata, la cornice usa l'SDK Actions AM7X.
+Lo stesso modulo ha due comandi che la scansione 0xC0–0xFE non poteva
+vedere: **AF** (`ADFU_GETSYSINFO`, sola lettura: tipo NAND, BREC,
+intestazione firmware) e **B0** (aggiornamento: scrittura boot, scrittura
+NAND, e lettura del firmware con i sotto-comandi 11 e 10). Dettagli e trappole
+(B0 con il sotto-comando 0 = `nand_logical_update` senza controlli) in
+[PROTOCOLLO](firmware/PROTOCOLLO.md#comandi-vendor--protocollo-adfu-dellsdk-actions-am7x-dal-firmware-ppx2340).
+Prossimo passo: AF da 256 byte sulla cornice, poi lettura del firmware via
+B0 11 → 10 per avere il firmware vero della SPF4628.
+
 ## Prossimi passi concreti
 
 **Fisici (solo in ufficio, davanti alla cornice):**

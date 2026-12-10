@@ -125,3 +125,42 @@ storage e poi lavora a livello di file system. **Non invia CB, CC né EE** e
 non contiene un percorso di aggiornamento firmware. I percorsi sorgente
 (`D:\SVNRoot\draft\alex\Photo Frame\...`, «Auto Run Software for Photo
 Frame») indicano un software dell'OEM con marchio Philips.
+
+## Comandi vendor = protocollo ADFU dell'SDK Actions AM7X (dal firmware PPX2340)
+
+Fonte: `g_file_storage.ko` (Linux 2.6.27.29, MIPS32, non stripped) nella
+rootfs ext2 del firmware ufficiale PicoPix PPX2340 V1.21 (hash nel
+[manifest](MANIFEST.md)), decompilato con Ghidra 12.2. È il gadget
+mass storage di Linux con aggiunte Actions. Il CDB sta a `fsg+0xb0`. I campi
+a 16 bit aggiunti da Actions sono **little-endian**: lunghezza in CDB[7..8],
+sotto-comando di B0 in CDB[9..10].
+
+| opcode | nome Actions | fase dati | cosa fa | riscontro SPF4628 |
+|---|---|---|---|---|
+| `CB` | ADFU_TEST_READY | IN 2 | azzera, alloca un buffer, risponde `ff 00` | NAND `ff 00` ✔ |
+| `CC` | ADFU_GETDISK | IN 9 | `sprintf("%04x:%04x",0x1de1,0x1101)` se `fsg+0xd0==0`, altrimenti zeri | NAND `1de1:1101`, SD zeri ✔ |
+| `AF` | ADFU_GETSYSINFO | IN, lunghezza CDB[7..8] (256) | `fill_sysinfo`: tipo NAND, firma e checksum BREC, intestazione LFI (versione, stringhe INQUIRY) | **non provato** (scansione partiva da 0xC0) |
+| `B0` | ADFU send data | dipende dal sotto-comando | protocollo di aggiornamento, vedi sotto | **non provato** |
+| `FE`/`FF` | config change | nessuna | solo se il parametro `support_switch` è attivo, altrimenti Invalid opcode | Invalid opcode ✔ |
+| `EE` | — | — | assente in questa build | Good su NAND: la build SPF4628 è diversa |
+
+Sotto-comandi di `B0` (CDB[9..10]):
+
+| sub | nome | direzione | effetto |
+|---|---|---|---|
+| 0 | — | nessuna | **`nand_logical_update()` senza alcun controllo. Mai inviare `b0` seguito da zeri.** |
+| 6 | ADFU_UPDATA_MBREC | OUT | riscrive MBREC (boot) con verifica `mbrc_read_compare` |
+| 7 | ADFU_UPDATA_BREC | OUT | riscrive BREC, verifica 0x55AA e checksum |
+| 8 | ADFU_UPDATA_WDATA | OUT | `nand_adfu_write` all'LBA impostato da sub 9 |
+| 9 | ADFU_UPDATA_WLBA | OUT 4 | imposta l'LBA di scrittura (`lfi_sector_num`) |
+| 10 | ADFU_UPDATA_RDFW | IN, CDB[7..8] settori | `nand_adfu_read` dall'LBA impostato da sub 11, poi avanza |
+| 11 | ADFU_UPDATA_RDLBA | OUT 4 | imposta l'LBA di lettura (`lfi_read_sector_num`) |
+
+`nand_adfu_read` legge l'area firmware (LFI) della NAND, che il LUN 0 non
+espone: settore 0 = intestazione LFI. La sequenza 11 → 10 è quindi una
+**lettura del firmware** senza scritture. `probe.sh` oggi supporta solo la
+fase IN: per il sub 11 serve aggiungere una fase OUT (`sg_raw -s 4 -i FILE`).
+
+Primo test proposto, sola lettura: `AF` con 256 byte.
+`scripts/probe.sh --in 256 af0000000000000001000000000000` → CDB di 16 byte
+è accettato così com'è; per 12 byte: `af00000000000000010000 00` (CDB[8]=0x01).
