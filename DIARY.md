@@ -559,3 +559,20 @@ Vault privato: `github.com/francescobianco/philips-spf4628-vault`
 - Risultato: le 55 foto del backup scorrono ogni ~5 s nella presentazione
   originale. OK durante la presentazione la mette in pausa (come sulla
   cornice).
+
+### 2026-12-10 notte — Foto "duplicate" e 7 foto rotte: era l'estrattore
+
+- 7 delle 55 foto estratte non si aprivano (Tancredi00/IMG_0119-02, 0128-01,
+  0134-01/02, 0148-01/02/03): niente intestazione JPEG, solo dati compressi
+  presi da metà di un'altra foto. **Errore di `scripts/fat-extract.py`, non
+  del dump né della NAND**: in FAT32 il cluster iniziale ha 16 bit alti
+  all'offset 20 della voce di directory, e lo script leggeva solo i 16 bassi
+  (offset 26). Così i file oltre il cluster 65535 partivano dal punto sbagliato.
+  Corretto: ora tutte le 55 foto si decodificano (PIL `load()`) e l'estrazione
+  in `backups/photos/` è stata rifatta.
+- Le coppie `-01`/`-02` sono duplicati veri, messi così sulla cornice:
+  - stesse dimensioni, stesso scatto, stessa elaborazione Snapseed;
+  - differiscono solo in una striscia: la `-01` ha la firma
+    "Serena C photography", la `-02` no;
+  - le `-03`/`-04` sono elaborazioni diverse (bianco e nero, esposizione).
+- Nessuna coppia è identica byte per byte: il dump non ha duplicato niente.

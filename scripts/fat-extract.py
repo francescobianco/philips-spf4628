@@ -57,7 +57,10 @@ def main(img, out, only=None):
             name = "".join(lfn[k] for k in sorted(lfn)) if lfn else short
             lfn = {}
             if name in (".", ".."): continue
-            yield name, e[11], struct.unpack_from("<H", e, 26)[0], struct.unpack_from("<I", e, 28)[0]
+            clus = struct.unpack_from("<H", e, 26)[0]
+            if fat32:                           # FAT32: high 16 bits of the start cluster at 20
+                clus |= struct.unpack_from("<H", e, 20)[0] << 16
+            yield name, e[11], clus, struct.unpack_from("<I", e, 28)[0]
 
     def walk(raw, path):
         for name, attr, clus, size in entries(raw):
