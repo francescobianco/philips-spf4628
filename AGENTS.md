@@ -70,7 +70,8 @@ disk (no partition table), label PhotoFrame, 32 reserved sectors, 2 FATs
 of 3661 sectors. Reads at ~6.9 MiB/s, writes at ~2.1 MiB/s. Verdict:
 READ_UNSTABLE (two passes differed; script version 2, no per-chunk detail
 yet). The write test passed. The frame was on a hub that was dropping the mouse.
-Owner's report: the frame was retired because in normal use it showed
+Owner's report: the frame was taken off display (no longer used to show
+photos at home) because in normal use it showed
 glitches and errors that looked like software faults; they suspected an
 internal hardware fault. That fits unstable reads from the NAND.
 
