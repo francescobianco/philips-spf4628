@@ -135,7 +135,11 @@ the card's root, power on, confirm "Yes"; manual). Philips' PRX asset API
 lists only manuals and leaflets for SPF4608/4610/4628: no firmware. Next:
 Internet Archive CDX for `download.p4c.philips.com/files/s/spf46*` (it was
 offline that evening). Any original found goes in `firmware/MANIFEST.md`
-(hash) and the encrypted vault, never in this public repo.
+(hash) and the encrypted vault (private repo
+github.com/francescobianco/philips-spf4628-vault), never in this public repo.
+Reads past the end of the NAND (LBA > 3755999) return 0 bytes, Good: no
+hidden area over SCSI. Opcode 0xEE changes neither capacity nor identity.
+The vendor commands cannot be driven safely without the original PC software.
 
 References: libam7xxx (Ubuntu packages libam7xxx0.1-doc include full
 source in HTML), https://github.com/gipi/teardown/blob/master/MiraScreen/README.md,
