@@ -1,0 +1,10 @@
+# Give the logged-in user direct access to Actions Micro devices (vendor
+# 1de1): the Philips SPF4628 frame in storage mode (1de1:1101), its ADFU
+# recovery mode (1de1:1205) and display mode (1de1:c101) if they appear.
+# Covers the raw USB device, the SCSI generic nodes (/dev/sgN, for vendor
+# SCSI commands with sg_raw) and the frame's disks (/dev/sdX).
+# Only for experiments: it lets user programs write to the frame directly.
+# Must sort before 73-seat-late.rules, which applies the uaccess tag.
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1de1", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="scsi_generic", ATTRS{idVendor}=="1de1", TAG+="uaccess"
+SUBSYSTEM=="block", ATTRS{idVendor}=="1de1", TAG+="uaccess"

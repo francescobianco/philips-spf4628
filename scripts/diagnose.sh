@@ -17,7 +17,7 @@
 # Output: logs/spf4628-<UTC timestamp>.log, fixed sections and a final
 # SUMMARY block of key=value lines (see AGENTS.md for how to read it).
 #
-# Usage: ./diagnose.sh [--no-write] [--no-backup] [--install-rule]
+# Usage: make diagnose, or scripts/diagnose.sh [--no-write] [--no-backup] [--install-rule]
 #   --no-write      skip the write test (read-only run)
 #   --no-backup     do not keep the backup image (the two reads still happen)
 #   --install-rule  install udev/41-...rules so usb_modeswitch stops
@@ -26,6 +26,7 @@
 set -u
 export LC_ALL=C
 
+case " $* " in *" -h "*|*" --help "*) awk 'NR>1 && !/^#/{exit} NR>1{sub(/^# ?/,"");print}' "$0"; exit 0 ;; esac
 if [ "$(id -u)" != 0 ]; then
     echo "Root is needed for the read/write tests: asking sudo."
     exec sudo -- "$0" "$@"
@@ -37,13 +38,13 @@ for a in "$@"; do
         --no-write) DO_WRITE=no ;;
         --no-backup) DO_BACKUP=no ;;
         --install-rule) DO_INSTALL_RULE=yes ;;
-        -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
+        -h|--help) awk 'NR>1 && !/^#/{exit} NR>1{sub(/^# ?/,"");print}' "$0"; exit 0 ;;
         *) echo "unknown option: $a" >&2; exit 2 ;;
     esac
 done
 
 SCRIPT_VERSION="5"
-REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 LOG_DIR="$REPO_DIR/logs"
 BACKUP_DIR="$REPO_DIR/backups"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
@@ -135,7 +136,7 @@ find_block() {
 
 main() {
 section "HEADER"
-echo "tool=philips-spf4628/diagnose.sh"
+echo "tool=philips-spf4628/scripts/diagnose.sh"
 echo "script_version=$SCRIPT_VERSION"
 echo "date_utc=$STAMP"
 echo "kernel=$(uname -r) arch=$(uname -m)"

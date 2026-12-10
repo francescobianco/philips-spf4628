@@ -3,6 +3,16 @@
 Tools to check, repair and possibly reuse the **Philips SPF4628** digital
 photo frame from Linux.
 
+## Set up the PC once
+
+```bash
+git clone https://github.com/francescobianco/philips-spf4628
+cd philips-spf4628
+make init      # installs tools and udev rules, asks sudo, checks access
+```
+
+After `make init` your user can talk to the frame without sudo.
+
 ## Check your frame
 
 1. Switch the frame on and connect it to the PC with a USB data cable
@@ -10,8 +20,7 @@ photo frame from Linux.
 2. Run:
 
    ```bash
-   git clone https://github.com/francescobianco/philips-spf4628 && cd philips-spf4628
-   ./diagnose.sh          # asks for sudo
+   make diagnose          # asks for sudo
    ```
 
 3. It shows its progress every 15 s and a summary at the end, and writes `logs/spf4628-<date>.log`.
@@ -36,8 +45,20 @@ on the PC itself.
 ## Ubuntu/Debian: frame not showing up as a disk
 
 `usb_modeswitch` mistakes the frame (`1de1:1101`) for a Philips PicoPix
-projector and detaches its storage driver. `./diagnose.sh --install-rule`
-installs `udev/41-philips-spf4628-no-modeswitch.rules`, which stops that.
+projector and detaches its storage driver. `make init` installs
+`udev/41-philips-spf4628-no-modeswitch.rules`, which stops that.
+
+## Repository layout
+
+| path | what |
+|---|---|
+| `Makefile` | entry point: `make help` |
+| `scripts/init.sh` | `make init`: tools, udev rules, access check |
+| `scripts/diagnose.sh` | `make diagnose`: the full check |
+| `udev/` | udev rules installed by `make init` |
+| `logs/` | diagnostic logs (shared, no personal data) |
+| `backups/` | images of the frame memory (git-ignored: your photos) |
+| `AGENTS.md` | how a coding agent should read the logs |
 
 ## Share your result
 

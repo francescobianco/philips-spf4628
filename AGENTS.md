@@ -5,7 +5,7 @@ frame's state. `CLAUDE.md` points here.
 
 ## How the log is made
 
-`./diagnose.sh` (asks sudo) writes `logs/spf4628-<UTC>.log` line by line
+`make diagnose` (runs `scripts/diagnose.sh`, asks sudo) writes `logs/spf4628-<UTC>.log` line by line
 while it runs; `logs/latest.log` points at the newest one. A run that is
 still going has no SUMMARY yet: check `ps` for `diagnose.sh`/`dd` and the
 `[HH:MM:SS]` progress lines before calling it stuck. Sections, in order:
