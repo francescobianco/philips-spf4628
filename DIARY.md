@@ -625,3 +625,6 @@ Vault privato: `github.com/francescobianco/philips-spf4628-vault`
     uno sprite.
   - Niente più ciclo di due fotogrammi: tornare al fotogramma 1 ricrea tutti
     i clip. Ora c'è un fotogramma solo con `_root.onEnterFrame`.
+- Modalità "nessuna distrazione", richiesta dal proprietario: niente secondi e
+  niente lampeggio. Lo schermo cambia solo allo scattare del minuto (e la data
+  a mezzanotte).

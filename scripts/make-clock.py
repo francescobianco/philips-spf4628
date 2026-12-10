@@ -2,10 +2,11 @@
 """Build emulator/custom/sveglia.swf: an elegant desk clock for the SPF4628.
 
 Our own design (no Philips assets): black background, big thin-stroke digits
-on the left, small grey seconds, a hairline, then the date and the alarm.
+on the left, a hairline, then the date and the alarm. "No distraction": no
+seconds, nothing blinks; the screen changes only when the minute does.
 Same technology as the frame's own CLOCKn.SWF (SWF 8, AS2) and the same
 firmware natives through the global ExternalInterface:
-sys_getHour/Min/Second, sys_getDay/Month/Year/Week, sys_getAlarmHour/Min/Enable.
+sys_getHour/Min, sys_getDay/Month/Year/Week, sys_getAlarmHour/Min/Enable.
 Digits are vector shapes, so the clock needs no font for the time; the two
 text lines use the device font "_sans".
 
@@ -176,11 +177,8 @@ then_ = P("SVEGLIA   ") + pad2("ah") + ADD + P(":") + ADD + pad2("am") + ADD
 else_ = P("SVEGLIA SPENTA")
 then_ += JMP(len(else_))
 code = b"".join([
-    setv("h", native("sys_getHour")), setv("m", native("sys_getMin")), setv("s", native("sys_getSecond")),
+    setv("h", native("sys_getHour")), setv("m", native("sys_getMin")),
     goto("h1", tens("h")), goto("h2", ones("h")), goto("m1", tens("m")), goto("m2", ones("m")),
-    goto("s1", tens("s")), goto("s2", ones("s")),
-    # the colon breathes: full on even seconds, dim on odd ones
-    var("colon") + P("_alpha", 100, 70) + var("s") + P(2) + MOD + MUL + SUB + SM,
     setv("dateTxt", item(array(DAYS), native("sys_getWeek")) + P(" ") + ADD + native("sys_getDay") + ADD
          + P(" ") + ADD + item(array(MONTHS), native("sys_getMonth") + P(1) + SUB) + ADD
          + P(" ") + ADD + native("sys_getYear") + ADD),
@@ -244,13 +242,10 @@ tags += [t_date, t_alarm]
 
 xs = [LEFT, LEFT + PITCH, LEFT + 2 * PITCH + 54, LEFT + 3 * PITCH + 54]
 colon_x = LEFT + 2 * PITCH + 8
-sec_scale, sec_h = 0.30, DIG_H * 0.30
 tags += [
     place(10, 20, xs[0], TOP, "h1"), place(11, 20, xs[1], TOP, "h2"),
     place(12, 23, colon_x, TOP, "colon"),
     place(13, 20, xs[2], TOP, "m1"), place(14, 20, xs[3], TOP, "m2"),
-    place(15, 20, xs[3] + 122, round(TOP + DIG_H - sec_h), "s1", sec_scale, 0.55),
-    place(16, 20, xs[3] + 122 + 36, round(TOP + DIG_H - sec_h), "s2", sec_scale, 0.55),
     place(20, 22, LEFT, TOP + DIG_H + 38),
     place(21, 31, LEFT - 2, TOP + DIG_H + 54, "dateField"),
     place(22, 32, LEFT, TOP + DIG_H + 98, "alarmField"),
