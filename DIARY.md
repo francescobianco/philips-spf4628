@@ -398,6 +398,15 @@ tutti i comandi sono stati accettati, le riletture tornano identiche, la cornice
 foto è intatto. Con dati identici però non è ancora provato che la scrittura sia
 avvenuta davvero. Prossima prova: un contenuto diverso nella copia 3, poi il ripristino.
 
+### ▶ RIPRENDERE DA QUI (2026-12-10, 22:50 UTC)
+
+Stato: la scrittura via USB è collaudata solo con dati identici (log
+`adfu-write-20261210T214128Z`). Passo successivo concordato: nella copia 3
+(settori 65536–65567) scrivere gli stessi 16 KiB **con un byte cambiato**, verificare
+che la rilettura mostri la modifica, poi **ripristinare subito l'originale** e verificare
+di nuovo. `scripts/adfu-write-test.sh` va esteso per accettare dati diversi
+(solo copia 3) e una modalità di ripristino. Solo dopo: la patch di `FUN_8001fe10` in `NAND648.DRV`.
+
 ## Prossimi passi concreti
 
 **Fisici (solo in ufficio, davanti alla cornice):**
