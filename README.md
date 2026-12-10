@@ -56,6 +56,8 @@ projector and detaches its storage driver. `make init` installs
 | `scripts/init.sh` | `make init`: tools, udev rules, access check |
 | `scripts/diagnose.sh` | `make diagnose`: the full check |
 | `scripts/probe.sh` | experimental: send vendor SCSI commands one by one (may brick the frame) |
+| `scripts/vault.sh` | encrypted archive of original software, kept outside this repo |
+| `firmware/MANIFEST.md` | list of original files with SHA-256 (the files themselves are not here) |
 | `udev/` | udev rules installed by `make init` |
 | `logs/` | diagnostic logs (shared, no personal data) |
 | `backups/` | images of the frame memory (git-ignored: your photos) |

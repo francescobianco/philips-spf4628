@@ -129,6 +129,14 @@ USB ID or stops answering; logs go to `logs/probe-*.log`.
 4. Try an SD card with photos: if the frame runs fine from the card, the
    NAND is the weak part.
 
+Firmware hunt (2026-12-10): the SPF4628 upgrades from an SD card (file in
+the card's root, power on, confirm "Yes"; manual). Philips' PRX asset API
+(`https://www.philips.co.uk/prx/product/B2C/en_GB/CONSUMER/products/SPF4628_12.assets`)
+lists only manuals and leaflets for SPF4608/4610/4628: no firmware. Next:
+Internet Archive CDX for `download.p4c.philips.com/files/s/spf46*` (it was
+offline that evening). Any original found goes in `firmware/MANIFEST.md`
+(hash) and the encrypted vault, never in this public repo.
+
 References: libam7xxx (Ubuntu packages libam7xxx0.1-doc include full
 source in HTML), https://github.com/gipi/teardown/blob/master/MiraScreen/README.md,
 https://github.com/96boards-bubblegum/linaro-adfu-tool

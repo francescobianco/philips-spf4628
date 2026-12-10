@@ -35,3 +35,7 @@ backups/
 
 # IDE settings
 .idea/
+
+# original software: only the manifest is public
+firmware/originals/
+firmware/*.gpg
