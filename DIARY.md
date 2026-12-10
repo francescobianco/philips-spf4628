@@ -241,11 +241,15 @@ recupero senza distribuire nel repository pubblico l’eseguibile proprietario.
    descritto nella procedura; 115200 8N1 è un’ipotesi iniziale.
 
 **Software (anche da remoto):**
-4. ~~Riprovare l'indice di Internet Archive~~ fatto il 2026-12-10 alle 21:30 circa:
-   le query CDX per prefisso `download.p4c.philips.com/files/s/spf`, `spf4`,
-   `spf46` e `spf4628*` rispondono vuote, quindi Wayback non ha copie.
-   Le query con filtro regex su tutto il dominio vanno in timeout. Resta
-   da cercare il file di upgrade su forum e mirror. Ogni originale trovato → `firmware/MANIFEST.md` (hash) + vault.
+4. Riprovare l'indice di Internet Archive per
+   `download.p4c.philips.com/files/s/spf46*` e `www.download.p4c.philips.com/...`.
+   Tentativo del 2026-12-10 sera **non valido**: il CDX rispondeva HTTP 403
+   con corpo vuoto anche per `philips.com/`, e l'API Availability segnalava
+   `upstream_error 403`. Le risposte vuote non sono prove d'assenza:
+   controllare sempre il codice HTTP (`curl -w '%{http_code}'`). L'host
+   Philips risponde 530 a qualunque file, anche ai manuali che esistevano.
+   I firmware Philips delle cornici si chiamano `<modello>_fus_aen.*` (per esempio
+   `7ff2fpa_27e_fus_aen.exe` su Softpedia): da cercare `spf4628_12_fus_*`. Ogni originale trovato → `firmware/MANIFEST.md` (hash) + vault.
 5. Studiare `linaro-adfu-tool` e il formato immagine della famiglia Actions.
 
 ---
