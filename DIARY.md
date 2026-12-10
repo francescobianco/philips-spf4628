@@ -30,7 +30,7 @@ operativi di ogni log vedi `AGENTS.md`; questo file è il filo del ragionamento.
 |---|---|
 | USB ID | `1de1:1101` (Actions Microelectronics), stringhe `ARTEK` / `UDISK` |
 | velocità USB | 2.0 high speed (480 Mbit/s) |
-| SoC | Actions Micro (famiglia AM7xxx/AM8xxx, core MIPS) — sigla esatta da leggere aprendo |
+| SoC | USB attribuito ad Actions Micro; famiglia, core e sigla del SoC da verificare sulla scheda |
 | memoria interna | NAND, vista come `Philips DPF NAND`, 1 923 072 000 byte (~1,79 GiB) |
 | filesystem | FAT32, etichetta `PhotoFrame`, nessuna tabella partizioni; 32 settori riservati, 2 FAT da 3661 settori |
 | seconda unità | lettore schede `DPF SD/MMC/XD` (LUN 1), "Not Ready" senza scheda |
@@ -81,11 +81,11 @@ script: `READ_UNSTABLE`. La scrittura di un file di prova invece funziona
    - opcode `0xFF` (lo switch display dei PicoPix / libam7xxx è `ff 02`): tutti
      "Invalid opcode" → **questa cornice non ha la modalità display AM7xxx**;
    - scansione `0xC0`–`0xFE`: rispondono solo tre opcode —
-     **`0xCC`** restituisce l'ASCII `1de1:1101` (handshake di identificazione),
-     **`0xCB`** restituisce `ff 00` (stato/modo),
-     **`0xEE`** agisce su un supporto (Not Ready sullo slot SD vuoto);
-   - letture oltre la fine della NAND (LBA > 3755999): 0 byte, nessun errore →
-     **nessuna area nascosta via SCSI**.
+     sul LUN NAND `0xCC` restituisce l’ASCII `1de1:1101` e `0xCB`
+     restituisce `ff 00`. Il significato di `0xCB` resta aperto.
+     Con `0xEE` il lettore SD vuoto risponde «Medium not present»;
+   - i sei tentativi di lettura oltre la fine avevano LBA entro la capacità
+     e chiedevano zero settori. Il comportamento oltre capacità resta aperto.
 8. Predisposto l'archivio cifrato per i software originali: `scripts/vault.sh`
    (gpg AES256) + `firmware/MANIFEST.md` (solo nomi/hash). Creata la repo
    **privata** `github.com/francescobianco/philips-spf4628-vault`.
@@ -94,14 +94,34 @@ script: `READ_UNSTABLE`. La scrittura di un file di prova invece funziona
 
 ---
 
+### Verifica sulla cornice e punto di ripresa (19:58–19:59 UTC)
+
+Con CDB di 10 byte, READ CAPACITY restituisce `00 39 4f df 00 00 02 00`
+(ultimo LBA 3.755.999, settori da 512 byte). READ(10) di un settore
+restituisce 512 byte sia a LBA 0 sia all’ultimo LBA. Il settore zero
+coincide byte per byte con l’immagine di backup del pomeriggio.
+[Settore zero](logs/probe-20261210T195841Z.log) ·
+[Capacità e ultimo settore](logs/probe-20261210T195855Z.log).
+
+| CDB di 12 byte, fase IN 512 | NAND | SD vuota |
+|---|---|---|
+| CB seguito da zeri | Good, `ff 00` | Good, `00 00` |
+| CC seguito da zeri | Good, ASCII `1de1:1101` | Good, nove byte zero |
+
+La lunghezza delle risposte coincide sui due LUN, il contenuto cambia.
+Il prossimo confronto richiede una SD leggibile: verificare la capacità
+del LUN SD, poi ripetere CB e CC sullo stesso LUN. Se i byte cambiano,
+la presenza della scheda influisce sulla risposta. Se restano a zero,
+avremo osservato lo stesso risultato nei due stati provati.
+[SD vuota](logs/probe-20261210T195913Z.log) · [NAND](logs/probe-20261210T195923Z.log).
+
 ## Cosa sappiamo del firmware / del chip
 
 Dalla documentazione di dispositivi **imparentati** (non identici — da
 confermare sul nostro esemplare):
 
-- **libam7xxx** (proiettori Acer/PicoPix con lo stesso SoC): protocollo USB a
-  pacchetti; comando di switch `55 53 42 43 … ff 02 …`. Sul nostro firmware
-  non esiste.
+- **libam7xxx** (proiettori Acer/PicoPix della famiglia studiata): protocollo USB a
+  pacchetti; comando di switch `55 53 42 43 … ff 02 …`. La SPF4628 ha rifiutato il CDB provato.
 - **Teardown MiraScreen** (Actions AM8252/AM8251, MIPS 24K): catena di boot
   **BROM → MBRC → BREC → server ADFU**; NAND con geometria nota; partizioni
   `rootfs,user1,vram,reserve`; MBR testuale "Actions MicroElectronics Native
@@ -115,52 +135,110 @@ della NAND, layout delle partizioni e dove sta il firmware.
 
 ---
 
-## Strategia per la patch del firmware (il cuore del progetto)
+## Preparazione del firmware custom — punto di ripresa
 
-Ordine logico; i primi passi servono a procurarci il materiale da patchare.
+La via di aggiornamento documentata per SPF4628 è la SD. In modalità PC
+abbiamo verificato il trasporto mass storage e due LUN. La lettura USB del
+volume foto non fornisce un’immagine di ripristino del firmware. Il manifest locale elenca ora un installer PC; manca ancora un aggiornamento SD. La ricerca sul supporto Philips non ha prodotto un
+pacchetto SPF4628/12; una query CDX per `download.p4c.philips.com/files/s/spf46*`
+con filtro HTTP 200 ha restituito una lista vuota. Una seconda query per
+prefisso senza filtro è scaduta dopo 20 secondi.
 
-1. **Ottenere un'immagine del firmware.** Tre vie, in parallelo:
-   - *software ufficiale Philips* (il file di upgrade da scheda SD): è la via
-     più pulita, ci dà il formato dell'immagine e il meccanismo di flash
-     supportato dal firmware stesso. → riprovare Internet Archive e forum.
-   - *modalità ADFU* (`1de1:1205`): se riusciamo a entrarci, con l'adattatore
-     e il tool ADFU si può leggere/scrivere la NAND a basso livello.
-   - *UART + shell di boot*: leggere la NAND da una eventuale shell di root
-     (come nel teardown MiraScreen, `dd if=/dev/nand_block`).
-2. **Capire il formato.** Separare bootloader (MBRC/BREC), kernel/initrd,
-   risorse grafiche, e soprattutto **dove e come il firmware gestisce i blocchi
-   della NAND** (tabella blocchi guasti, ECC, FTL). Qui si decide come
-   intervenire.
-3. **Mappare i blocchi guasti reali** con i nostri script (confronto
-   multi-lettura già pronto in `diagnose.sh`/`probe.sh`): produrre la lista
-   degli indirizzi instabili.
-4. **Patch.** Due approcci, dal meno invasivo:
-   - *tabella bad-block*: far sì che il firmware marchi i blocchi guasti come
-     inutilizzabili e li salti, riducendo la capacità utile ma restituendo
-     affidabilità;
-   - *dummy data*: nelle zone guaste non evitabili, scrivere un pattern noto e
-     far sì che il firmware le tratti come riempimento/sola lettura, senza mai
-     ricavarne contenuti né fidarsi dell'ECC.
-5. **Riscrivere il firmware patchato** per la via sicura trovata al punto 1
-   (preferibilmente l'upgrade da SD, che è il percorso previsto dal firmware) e
-   verificare con gli script che le letture siano ora stabili.
+Il prossimo dato da raccogliere sulla cornice è **Impostazioni → Info →
+versione software**, insieme alla sigla completa sull’etichetta. La 1.04H
+illustrata nel manuale è un indizio per la ricerca. Per un eventuale dump
+serve prima identificare i chip o acquisire il log di boot in ricezione.
 
-**Regola d'oro:** prima di ogni scrittura, avere l'immagine originale nel vault
-cifrato. La NAND è già compromessa, ma un bootloader intatto è ciò che ci
-permette di riprovare: non sovrascriverlo alla cieca.
+Il [protocollo e la procedura di ricostruzione](firmware/PROTOCOLLO.md)
+raccolgono CDB, fasi dati, risposte e fonti, seguiti dalla procedura
+dall’acquisizione fino al collaudo. Il primo passo offline disponibile è
+`python3 scripts/firmware-inspect.py FILE`. Il primo traguardo della build
+è ricomporre l’originale e verificarne i byte. Per la patch NAND manca
+ancora una relazione verificata fra LBA instabile e blocco fisico. Una
+prima modifica circoscritta e testabile è la gestione di una foto
+illeggibile nello slideshow, se il componente si rivelerà ricostruibile.
 
----
+### Verifica da remoto del backup FAT32
+
+Dalla VPN è possibile lavorare sulla copia già acquisita. La scansione in
+sola lettura delle directory allocate del backup del pomeriggio, usando la
+prima FAT, conta 5 directory inclusa la radice e 56 file. Le estensioni
+dei nomi brevi FAT sono 55 `JPE` e una vuota. Il file senza estensione pesa 76 byte
+e contiene esclusivamente un GUID tra parentesi graffe in UTF-16LE. Questo inventario copre solo i file
+attivi del volume esposto. Il [log diagnostico](logs/spf4628-20261210T163802Z.log)
+riporta indipendentemente 56 file e 55 JPEG.
+
+### Ricerca da remoto di PhotoManager
+
+Il [supporto Philips spagnolo per PCSW200/00](https://www.philips.es/c-p/PCSW200_00/software-de-ordenador-para-photoframe/soporte)
+è indicizzato con PhotoManager **1.0.1.7**, ZIP da **12,4 MB**, 25 luglio 2008.
+Philips elenca un software PC con la stessa versione e dimensione per la
+[7FF2CMI/00](https://www.philips.fr/c-p/7FF2CMI_00/lcd-17.8-cm-7-pouce-zone-de-vis.-16.5-cm-6.5-pouce/aide).
+Questo amplia la ricerca ai CD della serie 7FF. L’identità dei due pacchetti
+richiederà il confronto degli hash. Per SPF2007/12 Philips elenca invece
+[PhotoManager 4.01](https://www.philips.co.uk/c-p/SPF2007_12/7-inch-multimedia-43-frame-ratio/support).
+
+Le API PRX per PCSW200/00 (UK e Spagna) hanno restituito il solo URL prodotto.
+Il percorso ipotizzato `/files/p/pcsw200_00/pcsw200_00_pcs_eng.zip`
+su `download.p4c.philips.com` ha restituito HTTP 530 e 17 byte di testo.
+Anche il tentativo sul percorso 7FF1M4/75 tramite l’host con prefisso
+`www.download` ha restituito HTTP 530. Wayback Availability ha segnalato
+un errore upstream 403 per entrambi i percorsi consultati: lo stato delle
+copie storiche rimane aperto.
+
+**Punto di ripresa:** acquisire il CD PCSW200/00 o quello della 7FF2CMI/00
+con PhotoManager 1.0.1.7. Inventariare installer, eseguibili, DLL e INF su
+una copia privata. Cercare identificativi USB in ASCII e UTF-16LE e verificare
+come il programma seleziona il volume. L’import di DeviceIoControl da solo
+non identifica il comando SCSI; anche una semplice enumerazione dei volumi
+può richiamarlo. Attribuire CB/CC all’applicazione solo con un riscontro nel
+percorso di chiamata o in una cattura. Nessun binario acquisito in questa
+sessione; compatibilità con SPF4628/12 ancora aperta.
+
+### Recupero riuscito — Philips Photo Manager 1.0.1.6
+
+1. Nel catalogo Internet Archive la ricerca limitata a `mediatype:software`
+   con `title:photoframe OR title:"photo frame" OR 7ff2 OR pcsw200 OR photomanager`
+   ha individuato il [CD Philips Photo Frame V 3.0](https://archive.org/details/philips-photo-frame-v-3.0).
+   Il campo `files` dei [metadati](https://archive.org/metadata/philips-photo-frame-v-3.0)
+   elenca `Philips PhotoFrame v3.0.iso` (355508224 byte).
+2. Letta la directory ISO con `xorriso -indev "$ISO" -find /PhotoManager/setup.exe -exec report_lba`.
+   L’installer occupa 13040733 byte a partire dal settore ISO 162316
+   (2048 byte/settore). Il server ha restituito HTTP 206 per l’intervallo
+   inclusivo 332423168–345463900. Il [secondo CD archiviato](https://archive.org/details/pf-edfu)
+   contiene lo stesso percorso alla stessa posizione. Gli installer recuperati
+   dalle due immagini coincidono byte per byte. Il confronto copre il file
+   dell’installer; le immagini ISO complete hanno hash di catalogo diversi.
+3. Per recuperare lo stesso file dalla radice del repo, eseguire
+   `scripts/recover-photomanager.sh` (oppure aggiungere `--alternate` per il secondo CD) e `make vault-verify`. Lo script controlla
+   SHA-256 prima di pubblicare il file nella directory locale ignorata da Git.
+   Il [manifest](firmware/MANIFEST.md) conserva hash e provenienza. Per creare
+   la copia di conservazione cifrata usare `make vault-pack` con la passphrase
+   del proprietario, quindi conservare il .tar.gpg nel vault privato.
+4. In una directory privata estrarre con
+   `innoextract -d "$LAVORO" firmware/originals/PhotoManager-CD3-setup.exe`.
+   La dicitura del CD è v3.0, l’installer si presenta come Photo Manager 1.1,
+   mentre la risorsa Windows FileVersion di setup e applicazione indica
+   **1.0.1.6**. SHA-256 di `app/PhotoManager.exe`:
+   `d38889e792664af1fbac54c6c2ce7d961670f30709afabf30a2abe0e633ea4a0`.
+   La release 1.0.1.7 rimane un candidato distinto.
+
+Il [risultato dell’analisi statica](firmware/PROTOCOLLO.md#riconoscimento-da-windows-photomanager-1016)
+individua un confronto sul descrittore storage. Per verificare se una release
+successiva introduce il supporto per DPF NAND, ripetere lo stesso confronto
+sulla 1.0.1.7 o sulla 4.01. Per altri utenti lo script e l’hash consentono il
+recupero senza distribuire nel repository pubblico l’eseguibile proprietario.
 
 ## Prossimi passi concreti
 
 **Fisici (solo in ufficio, davanti alla cornice):**
-1. **Scheda SD con foto**: se la cornice le mostra senza glitch, conferma che
-   il punto debole è solo la NAND interna → la patch ha senso.
+1. **Scheda SD con foto**: confrontare gli stessi file su SD e NAND e annotare
+   la riproducibilità dei glitch.
 2. **ADFU**: cornice spenta, accendere tenendo premuto ciascun tasto a turno;
    cercare `1de1:1205` in `lsusb`.
 3. **Apertura**: leggere la sigla del SoC e della NAND; individuare i contatti
-   UART e collegare il **CH340** (già presente sul PC) a 115200 8N1 per vedere
-   il boot.
+   UART e verificarne la tensione. Acquisire il boot in sola ricezione come
+   descritto nella procedura; 115200 8N1 è un’ipotesi iniziale.
 
 **Software (anche da remoto):**
 4. Riprovare l'indice di Internet Archive per

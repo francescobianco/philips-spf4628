@@ -1,0 +1,111 @@
+# SPF4628/12 — USB e aggiornamento firmware
+
+## Modalità PC osservata
+
+Il descrittore di `1de1:1101` indica classe 08 (mass storage), sottoclasse
+05 (SFF-8070i), protocollo 0x50 (Bulk-Only Transport). Endpoint bulk OUT
+0x04 e IN 0x84. LUN 0 espone il volume foto FAT32; LUN 1 il lettore SD.
+Il comando SCSI (CDB) viaggia nel Command Block Wrapper, seguito dalla fase
+dati se prevista e dal Command Status Wrapper. Per confrontare due catture
+annotare LUN, CDB e lunghezza, direzione, byte richiesti/trasferiti, stato e
+sense in caso di errore. [Descrittori USB](../logs/spf4628-20261210T163802Z.log)
+
+| CDB osservato (hex) | Fase dati | Risposta |
+|---|---|---|
+| `25 00 00 00 00 00 00 00 00 00` | IN | NAND: 8 byte, ultimo LBA 0x394fdf, blocco di 512 byte |
+| `28 00 00 00 00 00 00 00 01 00` | IN 512 | NAND: settore zero uguale al backup |
+| `cb` + 11 zeri | IN 512 | Good: NAND `ff 00`, SD vuota `00 00` |
+| `cc` + 11 zeri | IN 512 | Good: NAND `1de1:1101` ASCII, SD vuota nove byte zero |
+| `ee` + 11 zeri | IN 512 | NAND: Good senza payload; SD vuota: Medium not present |
+| `ff 02` + 10 zeri | nessuna | Invalid command operation code |
+
+[Capacità](../logs/probe-20261210T195855Z.log) · [Settore zero](../logs/probe-20261210T195841Z.log) · [CB/CC NAND](../logs/probe-20261210T195923Z.log) · [CB/CC SD](../logs/probe-20261210T195913Z.log) · [EE NAND](../logs/probe-20261210T193810Z.log) · [EE SD](../logs/probe-20261210T193813Z.log) · [FF 02](../logs/probe-20261210T182725Z.log)
+
+Usare la fase IN indicata per CB/CC: ometterla ha già provocato reset USB.
+La semantica dei due byte di CB è aperta. Per controllare l’effetto della
+presenza della scheda, inserire una SD leggibile, confermare la capacità
+con `scripts/probe.sh --lun sd --in 8 25000000000000000000`, poi eseguire
+`scripts/probe.sh --lun sd --in 512 cb cc` e confrontare con il log SD vuota.
+Questi scambi documentano la modalità PC. Un comando USB di aggiornamento
+rimane da identificare.
+
+## Percorso per ricostruire il firmware
+
+1. **Identificare l’esemplare.** Trascrivere modello completo dall’etichetta e
+   versione da Impostazioni → Info. La schermata del manuale mostra 1.04H
+   come esempio. Annotare separatamente la revisione SCSI e, se si apre la
+   cornice, fotografare le sigle di PCB, SoC e flash. [Manuale Philips, p. 25](https://www.documents.philips.com/assets/20231122/046be19efa454ec195dcb0c200dc1657.pdf#page=27)
+2. **Procurare la base.** Cercare il pacchetto della variante esatta presso
+   Philips o su un supporto originale. Il manuale descrive un aggiornamento
+   dalla radice della SD, rilevato all’accensione e confermato dall’utente.
+   Nome file, formato, controlli di integrità e destinazioni scritte restano
+   sconosciuti. In alternativa acquisire un log passivo del boot per
+   identificare loader e layout: prima verificare massa e livello logico,
+   poi collegare solo TX della scheda a RX compatibile e massa comune.
+   Annotare la provenienza di ogni eventuale dump e se contiene OOB/ECC.
+   Il backup USB copre il volume foto; il suo hash identifica quel volume.
+   [Supporto Philips SPF4628/12](https://www.philips.co.uk/c-p/SPF4628_12/digital-photoframe/support)
+3. **Inventariare offline.** Eseguire i comandi sotto sul file originale.
+   L’ispezione legge un file regolare e riporta dimensione, SHA-256,
+   intestazione e, per uno ZIP, indice e CRC dichiarati. Un SHA-256 consente
+   di confrontare copie; l’attribuzione a Philips e al modello richiede una
+   provenienza documentata. Conservare originali e derivati in area privata.
+4. **Ricostruire prima l’originale.** Per ciascun componente documentare
+   offset nel contenitore, lunghezza, funzione, versione e hash. Distinguere
+   offset nel file, indirizzo di destinazione e LBA del volume USB. Ricavare
+   compressione, allineamenti, padding e controlli dal pacchetto e dalla
+   documentazione del loader. In una directory privata estrarre e ricomporre
+   senza modifiche; confrontare con `cmp originale ricostruito`. Spiegare
+   ogni differenza prima di usare quel processo per generare una variante.
+   Se il loader richiede una firma del produttore, registrare il vincolo di
+   installazione e mantenere il lavoro su una copia offline.
+5. **Scegliere una modifica verificabile.** Il chunk 1772 è un intervallo
+   logico da 1 MiB. Per ora vi si è osservato un bit variabile in spazio
+   libero. Per intervenire sulla gestione dei guasti servono la geometria
+   fisica, il livello che gestisce ECC/rimappatura e un errore riproducibile
+   su dati in uso. Per una prima modifica applicativa, se si dispone dei
+   sorgenti o di un componente ricostruibile, simulare offline un errore di
+   lettura di una foto: verificare che lo slideshow salti la foto, mostri
+   la successiva e preservi album e metadati. Questo test copre la gestione
+   dell’errore segnalato; un bit errato restituito con successo richiede un
+   controllo d’integrità separato.
+6. **Preparare il collaudo.** Registrare hash della base e della variante,
+   componente cambiato, strumenti/versioni e risultato del test su foto sane
+   e illeggibili. Prima di una prova fisica identificare le regioni scritte
+   dall’updater e verificare una via di ripristino per quella stessa scheda.
+   Al momento manca il pacchetto necessario per collaudare un’immagine SD.
+
+Dalla radice del repository, assegnare alle tre variabili il percorso del
+file acquisito, la fonte e la versione documentata (oppure «sconosciuta»).
+
+```sh
+python3 scripts/firmware-inspect.py "$PACCHETTO"
+scripts/vault.sh add "$PACCHETTO" "$FONTE" "$VERSIONE"
+make vault-verify
+make vault-pack
+```
+
+## Riconoscimento da Windows (PhotoManager 1.0.1.6)
+
+Analisi statica dell’eseguibile identificato nel [diario](../DIARY.md).
+Con GNU objdump si possono verificare il ramo di riconoscimento e le stringhe:
+
+```sh
+exe="$LAVORO/app/PhotoManager.exe"
+objdump -p "$exe"
+objdump -d -Mintel --start-address=0x418a9c --stop-address=0x419000 "$exe"
+objdump -s --start-address=0x57bb90 --stop-address=0x57bc00 "$exe"
+```
+
+A 0x418ac0 la routine prepara il codice Windows 0x002d1400
+(IOCTL_STORAGE_QUERY_PROPERTY) e chiama DeviceIoControl. Nel chiamante,
+dopo 0x418d53, verifica BusType 7 (USB) e legge i campi del descrittore
+agli offset 0x0c, 0x10 e 0x14 (offset delle stringhe vendor, prodotto e
+revisione). Il ramo Philips confronta le stringhe con `PHILIPS` e con
+`Photo Frame` o nomi di slot come `SD`, con padding di spazi.
+
+Il log della SPF4628 riporta `Philips / DPF NAND`: la stringa prodotto
+differisce da quella cercata per la memoria interna. Il percorso analizzato
+dimostra il riconoscimento mediante descrittori storage in questa versione.
+La compatibilità complessiva e l’uso di CB, CC o EE da parte di altre
+routine/versioni restano da verificare. [Identità SCSI osservata](../logs/spf4628-20261210T163802Z.log)

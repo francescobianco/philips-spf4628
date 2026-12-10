@@ -12,7 +12,7 @@
 #
 # Usage: scripts/probe.sh [--in N] [--lun nand|sd] CDB [CDB...]
 #   CDB as hex bytes without spaces, e.g. ff02 or ff0200000000000000000000
-#   (padded with zeros to 12 bytes; 6/10/12/16 accepted as given if longer)
+#   (6/10/12/16 bytes sent as given; shorter vendor forms padded to 12)
 #   --in N   expect N bytes from the device and save them in the log (hex)
 # Example: scripts/probe.sh ff00 ff01 ff02
 # Log: logs/probe-<UTC>.log
@@ -32,6 +32,18 @@ while [ $# -gt 0 ]; do
 done
 [ ${#CDBS[@]} -gt 0 ] || { echo "no CDB given (see --help)"; exit 2; }
 
+for i in "${!CDBS[@]}"; do
+    c=${CDBS[i],,}
+    [[ $c =~ ^([0-9a-f]{2})+$ ]] || { echo "invalid hex CDB: $c" >&2; exit 2; }
+    case ${#c} in
+        12|20|24|32) ;;
+        *) if (( ${#c} < 24 && 16#${c:0:2} >= 192 )); then
+               while (( ${#c} < 24 )); do c+=00; done
+           else echo "invalid CDB length: $c" >&2; exit 2; fi ;;
+    esac
+    CDBS[i]=$c
+done
+
 frame() { for d in /sys/bus/usb/devices/*; do
     [ -f "$d/idVendor" ] && [ "$(cat "$d/idVendor")" = 1de1 ] && { echo "$d"; return; }; done; }
 sgnode() { # $1 = model substring
@@ -48,14 +60,17 @@ TMP=$(mktemp); trap 'rm -f "$TMP" "$TMP.err" "$TMP.data"' EXIT
 {
 echo "probe start $(date -u +%FT%TZ) frame=$ID0 node=$SG lun=$LUN in=$IN"
 for c in "${CDBS[@]}"; do
-    c=$(echo "$c" | tr 'A-F' 'a-f' | tr -cd '0-9a-f')
-    while [ ${#c} -lt 24 ]; do c="${c}0"; done
     bytes=$(echo "$c" | sed 's/../& /g; s/ $//')
     # Each CDB is sent exactly once: a vendor command must never repeat by accident.
     rm -f "$TMP.data"
     if [ "$IN" -gt 0 ]; then timeout 20 sg_raw -r "$IN" -o "$TMP.data" "$SG" $bytes >"$TMP.err" 2>&1; rc=$?
     else timeout 20 sg_raw "$SG" $bytes >"$TMP.err" 2>&1; rc=$?; fi
-    err=$(tr '\n' ' ' < "$TMP.err")
+    received=0
+    [ -f "$TMP.data" ] && received=$(stat -c %s "$TMP.data")
+    details="received=$received"
+    if [[ ${#c} = 20 && $c = 28* ]]; then
+        details+=" lba=$((16#${c:4:8})) blocks=$((16#${c:14:4}))"
+    fi
     out=$([ -s "$TMP.data" ] && od -An -tx1 -v "$TMP.data" | tr -s ' \n' ' ')
     key=$(sed -n 's/.*Sense key: //p' "$TMP.err" | head -1)
     asc=$(sed -n 's/^ *Additional sense: //p' "$TMP.err" | head -1)
@@ -65,7 +80,7 @@ for c in "${CDBS[@]}"; do
     [ "$rc" = 124 ] && status="TIMEOUT"
     sleep 1
     ID=$(state); tur=$(sg_turs "$(sgnode "DPF NAND")" >/dev/null 2>&1 && echo ok || echo FAIL)
-    printf 'cdb=%s rc=%s %s %s | after: usb=%s tur=%s\n' "$c" "$rc" "${status:-?}" "${sense:-}" "$ID" "$tur"
+    printf 'cdb=%s rc=%s %s %s %s | after: usb=%s tur=%s\n' "$c" "$rc" "${status:-?}" "${sense:-}" "$details" "$ID" "$tur"
     [ -n "$out" ] && printf '  data: %s\n' "$out"
     if [ "$ID" != "$ID0" ] || [ "$tur" != ok ]; then
         echo "STOP: frame changed state after cdb=$c (usb $ID0 -> $ID, tur=$tur)"

@@ -107,14 +107,13 @@ USB ID or stops answering; logs go to `logs/probe-*.log`.
   This firmware has no AM7xxx USB display mode under 0xFF.
 - Vendor range 0xC0-0xFE scanned (zeroed CDB, 2026-12-10 evening, remote):
   every opcode answers Invalid opcode except three:
-  - **0xCC** -> returns 9 bytes, ASCII `1de1:1101` (the frame's own USB
-    ID): an identification handshake, likely what the Philips PC software
-    sends first.
-  - **0xCB** -> returns 2 bytes `ff 00`: a status/mode query.
-  - **0xEE** -> on the NAND LUN: Good, 0 bytes back; on the SD LUN (no
-    card): Not Ready / Medium not present. Acts on a medium; purpose unknown.
-  For 0xCB and 0xCC every CDB byte 1-11 was walked (01 and ff): the answer
-  never changes, they take no parameters.
+  - **0xCC** returns 9 bytes. NAND returns ASCII `1de1:1101`; the empty SD
+    LUN returns nine zero bytes. Both complete with Good.
+  - **0xCB** returns 2 bytes. NAND returns `ff 00`; the empty SD LUN
+    returns `00 00`. The meaning of the bytes is unknown.
+  - **0xEE** returns Good with no payload on NAND and Not Ready / Medium
+    not present on empty SD. Its purpose is unknown.
+  The tested single-byte variations of CB/CC did not change the NAND replies.
   Sent with no data phase, 0xCB/0xCC make the device stall: usb-storage
   logs DID_ERROR and resets the device (it recovers by itself; the kernel
   may log I/O errors from the partition re-scan during the reset). Always
@@ -122,12 +121,14 @@ USB ID or stops answering; logs go to `logs/probe-*.log`.
 
 ## Next steps (resume here)
 
-1. Find the Philips PC software for these frames (PhotoFrame Manager or a
-   firmware updater) and reverse its use of 0xCB/0xCC/0xEE and any
-   data-out commands, instead of sending data-out blindly. Opcodes below
-   0xC0 that are not standard SCSI are not scanned yet.
-2. ADFU recovery mode: power on holding each button in turn; look for
-   `1de1:1205` in lsusb (protocol: linaro-adfu-tool).
+1. Insert a known readable SD card. Confirm its capacity with
+   `scripts/probe.sh --lun sd --in 8 25000000000000000000`, then repeat
+   `scripts/probe.sh --lun sd --in 512 cb cc`. Compare with the paired
+   logs ending in 195913Z (empty SD) and 195923Z (NAND). This isolates card
+   presence on the same LUN. Philips PCSW200/00 is a candidate for a passive
+   USB capture; compatibility and its use of vendor commands remain open.
+2. Record USB identity if a recovery mode is found. The Linaro tool targets
+   Bubblegum96 (10d6:10d6); SPF4628 recovery protocol is unverified.
 3. Open the frame: read the SoC marking, find UART pads (115200 8N1 on
    related Actions Micro chips; owner has a CH340 adapter).
 4. Try an SD card with photos: if the frame runs fine from the card, the
@@ -141,9 +142,11 @@ Internet Archive CDX for `download.p4c.philips.com/files/s/spf46*` (it was
 offline that evening). Any original found goes in `firmware/MANIFEST.md`
 (hash) and the encrypted vault (private repo
 github.com/francescobianco/philips-spf4628-vault), never in this public repo.
-Reads past the end of the NAND (LBA > 3755999) return 0 bytes, Good: no
-hidden area over SCSI. Opcode 0xEE changes neither capacity nor identity.
-The vendor commands cannot be driven safely without the original PC software.
+READ CAPACITY(10) returned last LBA 3755999, 512 bytes per block.
+READ(10) returned 512 bytes at both ends of that range (logs ending in
+195841Z and 195855Z). Sector zero matched the backup. The earlier six
+boundary probes had zero transfer length and in-range LBAs. Behavior
+outside the advertised range is unknown.
 
 References: libam7xxx (Ubuntu packages libam7xxx0.1-doc include full
 source in HTML), https://github.com/gipi/teardown/blob/master/MiraScreen/README.md,

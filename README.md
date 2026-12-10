@@ -62,6 +62,7 @@ projector and detaches its storage driver. `make init` installs
 | `scripts/init.sh` | `make init`: tools, udev rules, access check |
 | `scripts/diagnose.sh` | `make diagnose`: the full check |
 | `scripts/probe.sh` | experimental: send vendor SCSI commands one by one (may brick the frame) |
+| [scripts/recover-photomanager.sh](scripts/recover-photomanager.sh) | recover the historical Windows PhotoManager 1.0.1.6 installer from the archived CD and verify its SHA-256 |
 | `scripts/vault.sh` | encrypted archive of original software, kept outside this repo |
 | `firmware/MANIFEST.md` | list of original files with SHA-256 (the files themselves are not here) |
 | `udev/` | udev rules installed by `make init` |
