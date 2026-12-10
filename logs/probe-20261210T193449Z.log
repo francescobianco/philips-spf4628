@@ -1,0 +1,18 @@
+probe start 2026-12-10T19:34:49Z frame=1de1:1101 node=/dev/sg1 lun=nand in=0
+cdb=c00000000000000000000000 rc=9 Check Condition key=[Illegal Request] asc=[Invalid command operation code] | after: usb=1de1:1101 tur=ok
+cdb=c10000000000000000000000 rc=9 Check Condition key=[Illegal Request] asc=[Invalid command operation code] | after: usb=1de1:1101 tur=ok
+cdb=c20000000000000000000000 rc=9 Check Condition key=[Illegal Request] asc=[Invalid command operation code] | after: usb=1de1:1101 tur=ok
+cdb=c30000000000000000000000 rc=9 Check Condition key=[Illegal Request] asc=[Invalid command operation code] | after: usb=1de1:1101 tur=ok
+cdb=c40000000000000000000000 rc=9 Check Condition key=[Illegal Request] asc=[Invalid command operation code] | after: usb=1de1:1101 tur=ok
+cdb=c50000000000000000000000 rc=9 Check Condition key=[Illegal Request] asc=[Invalid command operation code] | after: usb=1de1:1101 tur=ok
+cdb=c60000000000000000000000 rc=9 Check Condition key=[Illegal Request] asc=[Invalid command operation code] | after: usb=1de1:1101 tur=ok
+cdb=c70000000000000000000000 rc=9 Check Condition key=[Illegal Request] asc=[Invalid command operation code] | after: usb=1de1:1101 tur=ok
+cdb=c80000000000000000000000 rc=9 Check Condition key=[Illegal Request] asc=[Invalid command operation code] | after: usb=1de1:1101 tur=ok
+cdb=c90000000000000000000000 rc=9 Check Condition key=[Illegal Request] asc=[Invalid command operation code] | after: usb=1de1:1101 tur=ok
+cdb=ca0000000000000000000000 rc=9 Check Condition key=[Illegal Request] asc=[Invalid command operation code] | after: usb=1de1:1101 tur=ok
+cdb=cb0000000000000000000000 rc=99 Good  | after: usb=1de1:1101 tur=ok
+cdb=cc0000000000000000000000 rc=99 Good  | after: usb=1de1:1101 tur=ok
+cdb=cd0000000000000000000000 rc=9 Check Condition key=[Illegal Request] asc=[Invalid command operation code] | after: usb=1de1:1101 tur=ok
+cdb=ce0000000000000000000000 rc=9 Check Condition key=[Illegal Request] asc=[Invalid command operation code] | after: usb=1de1:1101 tur=ok
+cdb=cf0000000000000000000000 rc=9 Check Condition key=[Illegal Request] asc=[Invalid command operation code] | after: usb=1de1:1101 tur=ok
+probe end 2026-12-10T19:35:06Z

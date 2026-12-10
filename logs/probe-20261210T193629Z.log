@@ -1,0 +1,4 @@
+probe start 2026-12-10T19:36:29Z frame=1de1:1101 node=/dev/sg1 lun=nand in=512
+cdb=cb0000000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+probe end 2026-12-10T19:36:30Z

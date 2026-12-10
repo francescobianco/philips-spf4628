@@ -1,0 +1,82 @@
+probe start 2026-12-10T19:37:15Z frame=1de1:1101 node=/dev/sg1 lun=nand in=512
+cdb=cb0001000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb00ff000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0000010000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0000ff0000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0000000100000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb000000ff00000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0000000001000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb00000000ff000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0000000000010000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0000000000ff0000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0000000000000100000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb000000000000ff00000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0000000000000001000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb00000000000000ff000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0000000000000000010000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0000000000000000ff0000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0000000000000000000100 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb000000000000000000ff00 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0000000000000000000001 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb00000000000000000000ff rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cc0001000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  31 64 65 31 3a 31 31 30 31 
+cdb=cc00ff000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  31 64 65 31 3a 31 31 30 31 
+cdb=cc0000010000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  31 64 65 31 3a 31 31 30 31 
+cdb=cc0000ff0000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  31 64 65 31 3a 31 31 30 31 
+cdb=cc0000000100000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  31 64 65 31 3a 31 31 30 31 
+cdb=cc000000ff00000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  31 64 65 31 3a 31 31 30 31 
+cdb=cc0000000001000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  31 64 65 31 3a 31 31 30 31 
+cdb=cc00000000ff000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  31 64 65 31 3a 31 31 30 31 
+cdb=cc0000000000010000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  31 64 65 31 3a 31 31 30 31 
+cdb=cc0000000000ff0000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  31 64 65 31 3a 31 31 30 31 
+cdb=cc0000000000000100000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  31 64 65 31 3a 31 31 30 31 
+cdb=cc000000000000ff00000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  31 64 65 31 3a 31 31 30 31 
+cdb=cc0000000000000001000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  31 64 65 31 3a 31 31 30 31 
+cdb=cc00000000000000ff000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  31 64 65 31 3a 31 31 30 31 
+cdb=cc0000000000000000010000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  31 64 65 31 3a 31 31 30 31 
+cdb=cc0000000000000000ff0000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  31 64 65 31 3a 31 31 30 31 
+cdb=cc0000000000000000000100 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  31 64 65 31 3a 31 31 30 31 
+cdb=cc000000000000000000ff00 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  31 64 65 31 3a 31 31 30 31 
+cdb=cc0000000000000000000001 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  31 64 65 31 3a 31 31 30 31 
+cdb=cc00000000000000000000ff rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  31 64 65 31 3a 31 31 30 31 
+probe end 2026-12-10T19:37:59Z

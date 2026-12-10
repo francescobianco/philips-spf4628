@@ -101,13 +101,27 @@ USB ID or stops answering; logs go to `logs/probe-*.log`.
 - Opcode 0xFF with sub-commands 00-0f, 80, ff (the libam7xxx / PicoPix
   display-mode switch is `ff 02`): all Invalid command operation code.
   This firmware has no AM7xxx USB display mode under 0xFF.
+- Vendor range 0xC0-0xFE scanned (zeroed CDB, 2026-12-10 evening, remote):
+  every opcode answers Invalid opcode except three:
+  - **0xCC** -> returns 9 bytes, ASCII `1de1:1101` (the frame's own USB
+    ID): an identification handshake, likely what the Philips PC software
+    sends first.
+  - **0xCB** -> returns 2 bytes `ff 00`: a status/mode query.
+  - **0xEE** -> on the NAND LUN: Good, 0 bytes back; on the SD LUN (no
+    card): Not Ready / Medium not present. Acts on a medium; purpose unknown.
+  For 0xCB and 0xCC every CDB byte 1-11 was walked (01 and ff): the answer
+  never changes, they take no parameters.
+  Sent with no data phase, 0xCB/0xCC make the device stall: usb-storage
+  logs DID_ERROR and resets the device (it recovers by itself; the kernel
+  may log I/O errors from the partition re-scan during the reset). Always
+  send them with `--in 512`.
 
 ## Next steps (resume here)
 
-1. Scan the vendor opcode range 0xC0-0xFE with zeroed CDB and no data
-   (`scripts/probe.sh c0 c1 ...`), noting any opcode that does not answer
-   Invalid opcode. Risky: owner accepted the risk (frame retired, backup
-   in `backups/`).
+1. Find the Philips PC software for these frames (PhotoFrame Manager or a
+   firmware updater) and reverse its use of 0xCB/0xCC/0xEE and any
+   data-out commands, instead of sending data-out blindly. Opcodes below
+   0xC0 that are not standard SCSI are not scanned yet.
 2. ADFU recovery mode: power on holding each button in turn; look for
    `1de1:1205` in lsusb (protocol: linaro-adfu-tool).
 3. Open the frame: read the SoC marking, find UART pads (115200 8N1 on

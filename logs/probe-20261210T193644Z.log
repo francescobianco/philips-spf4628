@@ -1,0 +1,42 @@
+probe start 2026-12-10T19:36:44Z frame=1de1:1101 node=/dev/sg1 lun=nand in=512
+cdb=cb0100000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0200000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0300000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0400000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0500000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0600000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0700000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0800000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0900000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0a00000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0b00000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0c00000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0d00000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0e00000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb0f00000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb1000000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb2000000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb4000000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cb8000000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+cdb=cbff00000000000000000000 rc=0 Good  | after: usb=1de1:1101 tur=ok
+  data:  ff 00 
+probe end 2026-12-10T19:37:06Z
