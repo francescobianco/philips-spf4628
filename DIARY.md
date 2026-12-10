@@ -407,6 +407,53 @@ che la rilettura mostri la modifica, poi **ripristinare subito l'originale** e v
 di nuovo. `scripts/adfu-write-test.sh` va esteso per accettare dati diversi
 (solo copia 3) e una modalità di ripristino. Solo dopo: la patch di `FUN_8001fe10` in `NAND648.DRV`.
 
+### Idee: accesso remoto senza aprire la cornice (2026-12-10, 23:00 UTC)
+
+- **Mini-USB (lato dispositivo)**: un **Raspberry Pi Zero 2 W** come host USB al
+  posto del PC, raggiungibile in SSH via Wi-Fi. I nostri script girano senza
+  modifiche a 480 Mbit/s. Un ESP32-S3 (USB OTG host, solo 12 Mbit/s) potrebbe fare da
+  ponte SCSI via Wi-Fi, ma va scritto il firmware.
+- **USB host della cornice** (`AOTG_UHC.DRV` + `USB_STOR.DRV`): un ESP32-S3 che
+  si presenta come chiavetta con foto aggiornate via Wi-Fi. Funziona con il firmware
+  originale e porta le foto fuori dalla NAND guasta. I nomi `usb_hid`/`usb_ptp2`/`usb_uvc`
+  compaiono nel codice, ma i driver non sono nel firmware, quindi niente tastiera.
+  Da verificare se la presa USB-A c'è su questo modello.
+- **Slot SD**: niente schede di rete SDIO (nessun driver). Funzionano invece:
+  - le **schede SD con Wi-Fi** (ezShare, FlashAir), viste come normali schede: la cornice
+    si accorge dei file nuovi solo quando rilegge la scheda; da verificare il supporto SDHC;
+  - un commutatore **SDWire/SD-Mux** comandato dal Pi: foto, file
+    `Philips_SPF46x8e.BIN` e una possibile via di **ripristino**, tutto da remoto.
+  La scheda nello slot compare anche via USB come LUN 1.
+- Combinazione proposta: Pi Zero 2 W sulla mini-USB + SDWire nello slot.
+
+### Idea: sveglia da tavolo con stile personalizzato (2026-12-10, 23:00 UTC)
+
+Obiettivo: usare la cornice come sveglia/orologio da tavolo con una grafica nostra,
+con modifiche puntuali e senza toccare il codice. Cosa c'è già:
+- RTC esterno **PT7C4337** con allarmi (`COM_UI.DRV`), app `alarm.app`/`calendar.app`
+  (in `EXPLORER.CFG`), suonerie `alarm1..6.wav`, `STANDBY.APP` che gestisce gli allarmi a
+  cornice spenta. Chip **AM7333**, pannello AUO 800×600 (`COLOR.DAT`).
+- **L'interfaccia è in Flash**: `SWFDEC.DRV` (lettore SWF) + `SWFEXT.DRV`
+  (API native per gli SWF, fra cui `al_addAlarm`/`al_setAlarm`/`al_getAlarmInfo`).
+- Gli SWF stanno nell'**area utente nascosta**, un **FAT16** al settore 83968
+  (33808 settori, Micap), con copia di riserva al 117776 (Dspcap): sono dentro i nostri dump.
+  Contiene **`CLOCK0.SWF`…`CLOCK17.SWF`** (18 quadranti), `clockmenu.swf`, `MAIN.SWF`,
+  `MAINMENU.SWF`, `SETTING.SWF`, `STARTUP.SWF`, 40 `vmodeplayN.swf`, `FUI.RES`,
+  le cartelle **`CLOCK/00..17.JPG`** (sfondi dei quadranti), `EVENT/`, `reminderBgMode/`,
+  e un **`CHECKSUM.BIN`** da capire. Immagini estratte (ignorate da git):
+  `firmware/originals/spf4628/userC-a.img`, `userC-b.img`, `userCbak-a.img`.
+  Le due copie lette differiscono in pochi punti (letture instabili) e la copia di riserva
+  in 11827 byte: da confrontare file per file.
+- Piano a modifiche crescenti:
+  1. sostituire uno sfondo `CLOCK/NN.JPG` con un JPEG nostro, stessa risoluzione
+     (solo dati, nessun codice);
+  2. sostituire un `CLOCKn.SWF` con un quadrante nostro (Flash Lite / AS2, da decompilare un
+     originale con ffdec per vedere quali API native usa);
+  3. eventualmente un'app «sveglia» SWF che usa `al_*`.
+  La scrittura passa per ADFU B0 9/8 sull'area utente (riscrivendo tutto il FAT16
+  ricostruito, poi la copia di riserva), dopo il collaudo con byte cambiato.
+  Da capire prima: cosa verifica `CHECKSUM.BIN`, e se l'app ripiega sulla copia di riserva.
+
 ## Prossimi passi concreti
 
 **Fisici (solo in ufficio, davanti alla cornice):**
