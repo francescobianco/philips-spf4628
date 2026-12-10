@@ -199,3 +199,38 @@ Punti di patch candidati (da valutare, nessuna modifica fatta):
 2. Caricatore: verificare il checksum del modulo e, se errato, rileggere
    o usare la copia 2/3. Con il caricamento a pagine serve un controllo per pagina
    o una verifica completa al primo caricamento.
+
+## Aggiornamento da SD: formato del file e procedura (Ghidra, 2026-12-10)
+
+**`UPGRADE.APP`** (KTCA, base 0x5700000), funzione `FUN_05701a74`: un valore di
+configurazione (`sysdata+0x940`) sceglie il file: 1 → `E:\Philips_SPH84X8a.BIN`,
+**2 → `E:\Philips_SPF46x8e.BIN`** (famiglia SPF4608/4610/4628), 3 →
+`E:\Philips_SPF23X7a.BIN`. La lettera d'unità viene sostituita con quella della scheda.
+Se il file esiste, carica `upgrade.drv`, gli passa il percorso, mostra
+l'avanzamento finché lo stato non diventa 3 (ok) o 4 (errore), poi riavvia. Nessuna
+copia del file è stata trovata in rete.
+
+**`UPGRADE.DRV`** («upgrade start 2010-07-28 svn:7682», KTCA, base 0x5200000):
+il file è un contenitore **`ActionsFirmware`**, lo stesso formato del PPX2340.
+- `FUN_052034bc`: legge i primi 0x400 byte e cerca la voce `CHECKSUM` (voci da
+  32 byte: nome 16, poi offset +0x10, lunghezza +0x14, para1 +0x18, checksum +0x1c).
+  **Checksum = somma a 32 bit delle parole LE dall'offset 0x40 alla fine**,
+  verificata sul file ufficiale del PPX2340 (`0xdebfb9a6`). Nessuna firma
+  crittografica. Se para1 ≠ 0 l'intestazione 0x40–0x400 passa prima da `FUN_05200000`
+  (probabile decodifica; nel PPX2340 para1 = 0).
+- `FUN_05202ebc` (main): esegue **sempre** Write_MBREC → Write_BREC →
+  Write_Image; gli errori vengono registrati e si prosegue. Una voce assente produce
+  «Item is not found» prima di scrivere: un file con la sola voce `FIRM` non
+  dovrebbe toccare MBREC/BREC (da confermare nelle due funzioni).
+- `FUN_05201f68` (Write_Image): voce `FIRM` = immagine LFI (come quella
+  ricomposta); calcola le capacità (Scodecap, Scodebakcap, Udiskcap…), scrive
+  FW, FW bak, FW bak2 (le tre copie), user/user bak, iso, vram.
+  **Formatta il disco foto solo se `new UdiskOffset != OldUDiskOffset`**:
+  a capacità invariate le foto restano.
+- MBREC/BREC: verifica del checksum dell'elemento, scrittura di più copie e rilettura di confronto,
+  con tentativo di ripristino del BREC se il confronto fallisce.
+
+Rischi da chiarire prima di scrivere: semantica esatta dei campi della voce FIRM
+(offset/size/address), confronto `0x3038304e`/`0x3039304e` ('N080'/'N090')
+in Write_Image, comportamento a voce MBREC/BREC assente, via di ripristino
+(ADFU via USB funziona in lettura; la scrittura passa da MBREC/BREC che resterebbero intatti).

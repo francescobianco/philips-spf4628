@@ -354,6 +354,20 @@ solo la prima delle tre copie. Una pagina letta male arriva così dritta in memo
 codice, risorsa o foto: sono i glitch. Dettagli e punti di patch in
 [PROTOCOLLO](firmware/PROTOCOLLO.md#firmware-spf4628-17770000-driver-nand-e-caricatore-ghidra-2026-12-10).
 
+### Come funziona l'aggiornamento da SD (Ghidra, 21:40 UTC circa)
+
+Il file da mettere nella radice della SD si chiama **`Philips_SPF46x8e.BIN`**
+(scelto da `UPGRADE.APP` in base a un valore di configurazione; esistono anche
+`Philips_SPH84X8a.BIN` e `Philips_SPF23X7a.BIN`). Non se ne trova copia in rete.
+Il formato è il contenitore `ActionsFirmware` del PPX2340. L'unico controllo è
+una **somma a 32 bit** (dall'offset 0x40 alla fine, voce `CHECKSUM`), verificata
+sul file ufficiale del PPX2340: nessuna firma. `UPGRADE.DRV` scrive in
+sequenza MBREC, BREC e immagine `FIRM` (le tre copie del firmware). Le voci
+assenti vengono saltate con un errore registrato. Il disco foto viene formattato
+solo se cambia il suo offset. Possiamo quindi costruire un `Philips_SPF46x8e.BIN` con
+la sola voce `FIRM`, contenente il firmware patchato, senza toccare il bootloader.
+Dettagli in [PROTOCOLLO](firmware/PROTOCOLLO.md#aggiornamento-da-sd-formato-del-file-e-procedura-ghidra-2026-12-10).
+
 ## Prossimi passi concreti
 
 **Fisici (solo in ufficio, davanti alla cornice):**
