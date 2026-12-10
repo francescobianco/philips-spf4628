@@ -70,6 +70,18 @@ disk (no partition table), label PhotoFrame, 32 reserved sectors, 2 FATs
 of 3661 sectors. Reads at ~6.9 MiB/s, writes at ~2.1 MiB/s. Verdict:
 READ_UNSTABLE (two passes differed; script version 2, no per-chunk detail
 yet). The write test passed. The frame was on a hub that was dropping the mouse.
+Second log `logs/spf4628-20261210T163802Z.log` (script v5, same frame,
+same hub): 1 of 1834 chunks differed, chunk 1772 (data area, clusters
+452714-452969, not allocated in the FAT). In the backup image (17:24) and
+in pass 1 (17:42) it was all 0xFF; in pass 2 (~17:46) and pass 3 it held
+other data. Nothing wrote to the disk in between and the frame logged no
+USB error. So the device changed a logical block on its own: an FTL /
+NAND controller fault, not a link problem. Here it hit free space; on a
+photo or the FAT it gives the glitches the owner saw.
+When comparing chunks with an older backup, use
+`dd if=IMAGE bs=1M skip=N count=1 | md5sum` (an all-0xFF MiB has md5
+2fdd6851b32ae931637d4845c037b550).
+
 Owner's report: the frame was taken off display (no longer used to show
 photos at home) because in normal use it showed
 glitches and errors that looked like software faults; they suspected an

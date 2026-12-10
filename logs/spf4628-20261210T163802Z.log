@@ -1,0 +1,408 @@
+Live log: logs/spf4628-20261210T163802Z.log  (follow it with: tail -f logs/latest.log)
+
+===== HEADER ===== [17:38:02]
+tool=philips-spf4628/diagnose.sh
+script_version=5
+date_utc=20261210T163802Z
+kernel=6.8.0-155-generic arch=x86_64
+os=Ubuntu 24.04.5 LTS
+options write=yes backup=no install_rule=no
+tool_lsusb=yes
+tool_usb_modeswitch=yes
+tool_lsblk=yes
+tool_blkid=yes
+tool_fdisk=no
+tool_fsck.vfat=yes
+tool_sg_inq=no
+tool_sg_readcap=no
+tool_journalctl=yes
+
+===== USB ===== [17:38:02]
+idVendor               1de1
+idProduct              1101
+bcdDevice              0100
+manufacturer           ARTEK
+product                UDISK
+serial                 00000000000000000000000000000000
+speed                  480
+version                 2.00
+bMaxPower              20mA
+bmAttributes           c0
+busnum                 1
+devnum                 13
+power/runtime_status   active
+
+===== LSUSB -v ===== [17:38:02]
+$ lsusb -v -d 1de1:1101
+
+Bus 001 Device 013: ID 1de1:1101 Actions Microelectronics Co. Generic Display Device (Mass storage mode)
+Device Descriptor:
+  bLength                18
+  bDescriptorType         1
+  bcdUSB               2.00
+  bDeviceClass            0 [unknown]
+  bDeviceSubClass         0 [unknown]
+  bDeviceProtocol         0 
+  bMaxPacketSize0        64
+  idVendor           0x1de1 Actions Microelectronics Co.
+  idProduct          0x1101 Generic Display Device (Mass storage mode)
+  bcdDevice            1.00
+  iManufacturer           1 ARTEK
+  iProduct                2 UDISK
+  iSerial                 3 00000000000000000000000000000000
+  bNumConfigurations      1
+  Configuration Descriptor:
+    bLength                 9
+    bDescriptorType         2
+    wTotalLength       0x0020
+    bNumInterfaces          1
+    bConfigurationValue     1
+    iConfiguration          4 self-powered
+    bmAttributes         0xc0
+      Self Powered
+    MaxPower               20mA
+    Interface Descriptor:
+      bLength                 9
+      bDescriptorType         4
+      bInterfaceNumber        0
+      bAlternateSetting       0
+      bNumEndpoints           2
+      bInterfaceClass         8 Mass Storage
+      bInterfaceSubClass      5 SFF-8070i
+      bInterfaceProtocol     80 
+      iInterface              5 Mass Storage
+      Endpoint Descriptor:
+        bLength                 7
+        bDescriptorType         5
+        bEndpointAddress     0x84  EP 4 IN
+        bmAttributes            2
+          Transfer Type            Bulk
+          Synch Type               None
+          Usage Type               Data
+        wMaxPacketSize     0x0200  1x 512 bytes
+        bInterval               0
+      Endpoint Descriptor:
+        bLength                 7
+        bDescriptorType         5
+        bEndpointAddress     0x04  EP 4 OUT
+        bmAttributes            2
+          Transfer Type            Bulk
+          Synch Type               None
+          Usage Type               Data
+        wMaxPacketSize     0x0200  1x 512 bytes
+        bInterval               1
+Device Qualifier (for other device speed):
+  bLength                10
+  bDescriptorType         6
+  bcdUSB               2.00
+  bDeviceClass            0 [unknown]
+  bDeviceSubClass         0 [unknown]
+  bDeviceProtocol         0 
+  bMaxPacketSize0        64
+  bNumConfigurations      1
+Device Status:     0x0001
+  Self Powered
+[exit 0]
+
+===== KERNEL LOG (this boot, frame port 1-3.4.2) ===== [17:38:02]
+2026-12-10T17:29:56+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:29:57+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:29:59+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:00+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:02+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:03+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:07+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:09+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:11+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:16+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:19+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:21+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:24+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:25+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:25+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:26+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:27+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:28+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:28+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:32+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:36+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:37+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:39+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:41+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:45+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:46+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:47+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:49+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:50+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:53+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:30:57+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:00+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:01+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:02+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:05+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:06+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:08+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:10+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:11+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:12+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:14+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:17+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:18+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:22+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:24+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:25+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:27+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:31+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:32+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:33+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:34+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:36+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:37+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:39+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:42+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:45+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:48+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:51+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:51+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:52+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:54+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:31:55+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:32:02+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:32:03+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:32:04+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:32:08+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:32:09+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:32:14+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:32:16+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:32:38+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:32:42+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:32:47+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:33:38+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:33:47+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:33:48+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:33:52+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:33:54+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:33:56+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:34:01+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:34:02+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+
+===== USB_MODESWITCH ===== [17:38:02]
+993:ATTR{idVendor}=="1de1", ATTR{idProduct}=="1101", RUN+="usb_modeswitch '/%k'"
+2026-12-10T17:13:47+01:00 <host> systemd[1]: Created slice system-usb_modeswitch.slice - Slice /system/usb_modeswitch.
+2026-12-10T17:13:47+01:00 <host> systemd[1]: Starting usb_modeswitch@1-3.4.2.service - USB_ModeSwitch_1-3.4.2...
+2026-12-10T17:13:47+01:00 <host> usb_modeswitch[59957]: switch device 1de1:1101 on 001/013
+2026-12-10T17:14:07+01:00 <host> systemd[1]: usb_modeswitch@1-3.4.2.service: Deactivated successfully.
+2026-12-10T17:14:07+01:00 <host> systemd[1]: Finished usb_modeswitch@1-3.4.2.service - USB_ModeSwitch_1-3.4.2.
+override_rule_installed=yes
+
+===== STORAGE DRIVER ===== [17:38:04]
+interface 1-3.4.2:1.0 driver=usb-storage
+interface 1-3.4.2:1.0 driver now=usb-storage
+block_device=/dev/sdb
+
+===== DISK IDENTITY /dev/sdb ===== [17:38:04]
+size_bytes=1923072000 logical_block=512
+removable=1 ro=0
+scsi vendor=Philips  model=DPF NAND         rev=1.00
+$ lsblk -b -o NAME,SIZE,TYPE,FSTYPE,LABEL,UUID,MOUNTPOINT,RO /dev/sdb
+NAME       SIZE TYPE FSTYPE LABEL      UUID MOUNTPOINT RO
+sdb  1923072000 disk vfat   PhotoFrame                  0
+[exit 0]
+$ blkid -p /dev/sdb
+/dev/sdb: LABEL="PhotoFrame" VERSION="FAT32" FSBLOCKSIZE="4096" BLOCK_SIZE="512" FSSIZE="1923072000" TYPE="vfat" USAGE="filesystem"
+[exit 0]
+fs_device=/dev/sdb fs_type=vfat
+
+===== READ TEST (whole disk, two passes) ===== [17:38:04]
+pass 1: reading 1923072000 bytes (1834 chunks of 1 MiB), progress every 15 s
+  [17:38:17] working: read-pass-1 4% (77 / 1833 MiB, 5 MiB/s, ~296 s left)
+  [17:38:32] working: read-pass-1 9% (172 / 1833 MiB, 6 MiB/s, ~270 s left)
+  [17:38:47] working: read-pass-1 14% (268 / 1833 MiB, 6 MiB/s, ~251 s left)
+  [17:39:02] working: read-pass-1 20% (369 / 1833 MiB, 6 MiB/s, ~230 s left)
+  [17:39:17] working: read-pass-1 25% (469 / 1833 MiB, 6 MiB/s, ~212 s left)
+  [17:39:32] working: read-pass-1 31% (570 / 1833 MiB, 6 MiB/s, ~195 s left)
+  [17:39:47] working: read-pass-1 36% (672 / 1833 MiB, 6 MiB/s, ~178 s left)
+  [17:40:02] working: read-pass-1 42% (773 / 1833 MiB, 6 MiB/s, ~161 s left)
+  [17:40:17] working: read-pass-1 47% (875 / 1833 MiB, 6 MiB/s, ~145 s left)
+  [17:40:32] working: read-pass-1 53% (976 / 1833 MiB, 6 MiB/s, ~130 s left)
+  [17:40:47] working: read-pass-1 58% (1078 / 1833 MiB, 6 MiB/s, ~114 s left)
+  [17:41:02] working: read-pass-1 64% (1180 / 1833 MiB, 6 MiB/s, ~98 s left)
+  [17:41:17] working: read-pass-1 69% (1280 / 1833 MiB, 6 MiB/s, ~83 s left)
+  [17:41:32] working: read-pass-1 75% (1380 / 1833 MiB, 6 MiB/s, ~68 s left)
+  [17:41:47] working: read-pass-1 80% (1481 / 1833 MiB, 6 MiB/s, ~53 s left)
+  [17:42:02] working: read-pass-1 86% (1581 / 1833 MiB, 6 MiB/s, ~38 s left)
+  [17:42:17] working: read-pass-1 91% (1682 / 1833 MiB, 6 MiB/s, ~22 s left)
+  [17:42:32] working: read-pass-1 97% (1782 / 1833 MiB, 6 MiB/s, ~7 s left)
+pass1 rc=0 errors=0 speed=6.67 MiB/s chunks=1834
+1833+1 records in
+1834+0 records out
+pass 2: reading again to compare
+  [17:42:47] working: read-pass-2 2% (51 / 1833 MiB, 6 MiB/s, ~279 s left)
+  [17:43:02] working: read-pass-2 7% (140 / 1833 MiB, 6 MiB/s, ~278 s left)
+  [17:43:17] working: read-pass-2 12% (236 / 1833 MiB, 6 MiB/s, ~257 s left)
+  [17:43:32] working: read-pass-2 18% (341 / 1833 MiB, 6 MiB/s, ~232 s left)
+  [17:43:47] working: read-pass-2 23% (435 / 1833 MiB, 6 MiB/s, ~218 s left)
+  [17:44:02] working: read-pass-2 29% (543 / 1833 MiB, 6 MiB/s, ~197 s left)
+  [17:44:17] working: read-pass-2 35% (644 / 1833 MiB, 6 MiB/s, ~181 s left)
+  [17:44:32] working: read-pass-2 40% (745 / 1833 MiB, 6 MiB/s, ~165 s left)
+  [17:44:47] working: read-pass-2 46% (847 / 1833 MiB, 6 MiB/s, ~149 s left)
+  [17:45:02] working: read-pass-2 51% (947 / 1833 MiB, 6 MiB/s, ~133 s left)
+  [17:45:17] working: read-pass-2 57% (1049 / 1833 MiB, 6 MiB/s, ~118 s left)
+  [17:45:32] working: read-pass-2 62% (1150 / 1833 MiB, 6 MiB/s, ~102 s left)
+  [17:45:47] working: read-pass-2 68% (1252 / 1833 MiB, 6 MiB/s, ~87 s left)
+  [17:46:02] working: read-pass-2 73% (1352 / 1833 MiB, 6 MiB/s, ~72 s left)
+  [17:46:17] working: read-pass-2 79% (1454 / 1833 MiB, 6 MiB/s, ~56 s left)
+  [17:46:32] working: read-pass-2 84% (1554 / 1833 MiB, 6 MiB/s, ~41 s left)
+  [17:46:47] working: read-pass-2 90% (1654 / 1833 MiB, 6 MiB/s, ~26 s left)
+  [17:47:02] working: read-pass-2 95% (1755 / 1833 MiB, 6 MiB/s, ~11 s left)
+read_stable=no differing_chunks=1 of 1834
+fat_layout reserved_sectors=32 fats=2 sectors_per_fat=3661 data_starts_at_sector=7354 (3 MiB)
+pass 3: re-reading the differing chunks (at most 300)
+chunk  offset_MiB  area  pass1                             pass2                             pass3
+1772   1772        data  2fdd6851b32ae931637d4845c037b550 8a5c9619aa44f5981efd896d34a47824 8a5c9619aa44f5981efd896d34a47824 =pass2
+pass3 summary: same_as_pass1=0 same_as_pass2=1 different_again=0 in_fat_area=0
+
+===== FILESYSTEM CHECK BEFORE ===== [17:47:14]
+fsck.fat 4.2 (2021-01-31)
+There is no backup boot sector.
+  Auto-creating backup boot block.
+Created backup of boot sector in sector 6
+No FSINFO sector
+  Not automatically creating it.
+/REMINDER
+  Invalid '..' entry in the second slot. Fixing.
+Volume label 'PhotoFrame' stored in root directory and label '' stored in boot sector and different.
+  Auto-copying volume label from root directory to boot sector.
+
+Leaving filesystem unchanged.
+/dev/sdb: 61 files, 71702/468580 clusters
+fsck_before=errors(rc=1)
+
+===== CONTENT (counts only, no file names) ===== [17:47:15]
+ 1B-blocks      Used      Avail Use%
+1919303680 293691392 1625612288  16%
+files=56 dirs=4
+     55 jpeg
+
+===== WRITE TEST (one test file on the filesystem) ===== [17:47:15]
+  [17:47:17] working: WRITE TEST (one test file on the filesystem) (2 s)
+write rc=0 speed=2.10 MiB/s, readback speed=6.07 MiB/s
+written=41d6381c92f62cb4a8194470bf1322ac4bbdf6ac6238c431fdc6302dc94bb302
+read   =41d6381c92f62cb4a8194470bf1322ac4bbdf6ac6238c431fdc6302dc94bb302
+readback_match=yes
+
+===== FILESYSTEM CHECK AFTER ===== [17:47:27]
+fsck.fat 4.2 (2021-01-31)
+There is no backup boot sector.
+  Auto-creating backup boot block.
+Created backup of boot sector in sector 6
+No FSINFO sector
+  Not automatically creating it.
+/REMINDER
+  Invalid '..' entry in the second slot. Fixing.
+Volume label 'PhotoFrame' stored in root directory and label '' stored in boot sector and different.
+  Auto-copying volume label from root directory to boot sector.
+
+Leaving filesystem unchanged.
+/dev/sdb: 61 files, 71702/468580 clusters
+fsck_after=errors(rc=1)
+
+===== KERNEL LOG DURING TESTS ===== [17:47:27]
+2026-12-10T17:47:12+01:00 <host> kernel: usb 1-3.4.3: new low-speed USB device number 32 using xhci_hcd
+2026-12-10T17:47:12+01:00 <host> kernel: usb 1-3.4.3: New USB device found, idVendor=0000, idProduct=3825, bcdDevice= 1.00
+2026-12-10T17:47:12+01:00 <host> kernel: usb 1-3.4.3: New USB device strings: Mfr=0, Product=1, SerialNumber=0
+2026-12-10T17:47:12+01:00 <host> kernel: usb 1-3.4.3: Product:  USB OPTICAL MOUSE
+2026-12-10T17:47:12+01:00 <host> kernel: input:  USB OPTICAL MOUSE as /devices/pci0000:00/0000:00:14.0/usb1/1-3/1-3.4/1-3.4.3/1-3.4.3:1.0/0003:0000:3825.0167/input/input373
+2026-12-10T17:47:12+01:00 <host> kernel: hid-generic 0003:0000:3825.0167: input,hidraw1: USB HID v1.11 Mouse [ USB OPTICAL MOUSE] on usb-0000:00:14.0-3.4.3/input0
+2026-12-10T17:47:12+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:47:12+01:00 <host> kernel: usb 1-3.4.3: USB disconnect, device number 32
+                                          exe="/usr/bin/dbus-daemon" sauid=103 hostname=? addr=? terminal=?'
+2026-12-10T17:47:12+01:00 <host> kernel: usb 1-3.4.3: new low-speed USB device number 33 using xhci_hcd
+2026-12-10T17:47:12+01:00 <host> kernel: usb 1-3.4.3: New USB device found, idVendor=0000, idProduct=3825, bcdDevice= 1.00
+2026-12-10T17:47:12+01:00 <host> kernel: usb 1-3.4.3: New USB device strings: Mfr=0, Product=1, SerialNumber=0
+2026-12-10T17:47:12+01:00 <host> kernel: usb 1-3.4.3: Product:  USB OPTICAL MOUSE
+2026-12-10T17:47:12+01:00 <host> kernel: input:  USB OPTICAL MOUSE as /devices/pci0000:00/0000:00:14.0/usb1/1-3/1-3.4/1-3.4.3/1-3.4.3:1.0/0003:0000:3825.0168/input/input374
+2026-12-10T17:47:12+01:00 <host> kernel: hid-generic 0003:0000:3825.0168: input,hidraw1: USB HID v1.11 Mouse [ USB OPTICAL MOUSE] on usb-0000:00:14.0-3.4.3/input0
+2026-12-10T17:47:15+01:00 <host> kernel: FAT-fs (sdb): Invalid FSINFO signature: 0x00000000, 0x00000000 (sector = 1)
+2026-12-10T17:47:16+01:00 <host> kernel: FAT-fs (sdb): Invalid FSINFO signature: 0x00000000, 0x00000000 (sector = 1)
+2026-12-10T17:47:16+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:47:16+01:00 <host> kernel: usb 1-3.4.3: USB disconnect, device number 33
+2026-12-10T17:47:17+01:00 <host> kernel: usb 1-3.4.3: new low-speed USB device number 34 using xhci_hcd
+2026-12-10T17:47:17+01:00 <host> kernel: usb 1-3.4.3: New USB device found, idVendor=0000, idProduct=3825, bcdDevice= 1.00
+2026-12-10T17:47:17+01:00 <host> kernel: usb 1-3.4.3: New USB device strings: Mfr=0, Product=1, SerialNumber=0
+2026-12-10T17:47:17+01:00 <host> kernel: usb 1-3.4.3: Product:  USB OPTICAL MOUSE
+2026-12-10T17:47:17+01:00 <host> kernel: input:  USB OPTICAL MOUSE as /devices/pci0000:00/0000:00:14.0/usb1/1-3/1-3.4/1-3.4.3/1-3.4.3:1.0/0003:0000:3825.0169/input/input375
+2026-12-10T17:47:17+01:00 <host> kernel: hid-generic 0003:0000:3825.0169: input,hidraw1: USB HID v1.11 Mouse [ USB OPTICAL MOUSE] on usb-0000:00:14.0-3.4.3/input0
+2026-12-10T17:47:19+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:47:19+01:00 <host> kernel: usb 1-3.4.3: USB disconnect, device number 34
+2026-12-10T17:47:19+01:00 <host> kernel: usb 1-3.4.3: new low-speed USB device number 35 using xhci_hcd
+2026-12-10T17:47:19+01:00 <host> kernel: usb 1-3.4.3: New USB device found, idVendor=0000, idProduct=3825, bcdDevice= 1.00
+2026-12-10T17:47:19+01:00 <host> kernel: usb 1-3.4.3: New USB device strings: Mfr=0, Product=1, SerialNumber=0
+2026-12-10T17:47:19+01:00 <host> kernel: usb 1-3.4.3: Product:  USB OPTICAL MOUSE
+2026-12-10T17:47:19+01:00 <host> kernel: input:  USB OPTICAL MOUSE as /devices/pci0000:00/0000:00:14.0/usb1/1-3/1-3.4/1-3.4.3/1-3.4.3:1.0/0003:0000:3825.016A/input/input376
+2026-12-10T17:47:19+01:00 <host> kernel: hid-generic 0003:0000:3825.016A: input,hidraw1: USB HID v1.11 Mouse [ USB OPTICAL MOUSE] on usb-0000:00:14.0-3.4.3/input0
+2026-12-10T17:47:20+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:47:20+01:00 <host> kernel: usb 1-3.4.3: USB disconnect, device number 35
+2026-12-10T17:47:21+01:00 <host> kernel: usb 1-3.4.3: new low-speed USB device number 36 using xhci_hcd
+2026-12-10T17:47:21+01:00 <host> kernel: usb 1-3.4.3: New USB device found, idVendor=0000, idProduct=3825, bcdDevice= 1.00
+2026-12-10T17:47:21+01:00 <host> kernel: usb 1-3.4.3: New USB device strings: Mfr=0, Product=1, SerialNumber=0
+2026-12-10T17:47:21+01:00 <host> kernel: usb 1-3.4.3: Product:  USB OPTICAL MOUSE
+2026-12-10T17:47:21+01:00 <host> kernel: input:  USB OPTICAL MOUSE as /devices/pci0000:00/0000:00:14.0/usb1/1-3/1-3.4/1-3.4.3/1-3.4.3:1.0/0003:0000:3825.016B/input/input377
+2026-12-10T17:47:21+01:00 <host> kernel: hid-generic 0003:0000:3825.016B: input,hidraw1: USB HID v1.11 Mouse [ USB OPTICAL MOUSE] on usb-0000:00:14.0-3.4.3/input0
+2026-12-10T17:47:22+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:47:22+01:00 <host> kernel: usb 1-3.4.3: USB disconnect, device number 36
+2026-12-10T17:47:22+01:00 <host> kernel: usb 1-3.4.3: new low-speed USB device number 37 using xhci_hcd
+2026-12-10T17:47:22+01:00 <host> kernel: usb 1-3.4.3: New USB device found, idVendor=0000, idProduct=3825, bcdDevice= 1.00
+2026-12-10T17:47:22+01:00 <host> kernel: usb 1-3.4.3: New USB device strings: Mfr=0, Product=1, SerialNumber=0
+2026-12-10T17:47:22+01:00 <host> kernel: usb 1-3.4.3: Product:  USB OPTICAL MOUSE
+2026-12-10T17:47:22+01:00 <host> kernel: input:  USB OPTICAL MOUSE as /devices/pci0000:00/0000:00:14.0/usb1/1-3/1-3.4/1-3.4.3/1-3.4.3:1.0/0003:0000:3825.016C/input/input378
+2026-12-10T17:47:22+01:00 <host> kernel: hid-generic 0003:0000:3825.016C: input,hidraw1: USB HID v1.11 Mouse [ USB OPTICAL MOUSE] on usb-0000:00:14.0-3.4.3/input0
+2026-12-10T17:47:23+01:00 <host> kernel: FAT-fs (sdb): Invalid FSINFO signature: 0x00000000, 0x00000000 (sector = 1)
+2026-12-10T17:47:24+01:00 <host> kernel: FAT-fs (sdb): Invalid FSINFO signature: 0x00000000, 0x00000000 (sector = 1)
+2026-12-10T17:47:26+01:00 <host> kernel: usb 1-3.4-port3: disabled by hub (EMI?), re-enabling...
+2026-12-10T17:47:26+01:00 <host> kernel: usb 1-3.4.3: USB disconnect, device number 37
+2026-12-10T17:47:27+01:00 <host> kernel: usb 1-3.4.3: new low-speed USB device number 38 using xhci_hcd
+2026-12-10T17:47:27+01:00 <host> kernel: usb 1-3.4.3: New USB device found, idVendor=0000, idProduct=3825, bcdDevice= 1.00
+2026-12-10T17:47:27+01:00 <host> kernel: usb 1-3.4.3: New USB device strings: Mfr=0, Product=1, SerialNumber=0
+2026-12-10T17:47:27+01:00 <host> kernel: usb 1-3.4.3: Product:  USB OPTICAL MOUSE
+2026-12-10T17:47:27+01:00 <host> kernel: input:  USB OPTICAL MOUSE as /devices/pci0000:00/0000:00:14.0/usb1/1-3/1-3.4/1-3.4.3/1-3.4.3:1.0/0003:0000:3825.016D/input/input379
+2026-12-10T17:47:27+01:00 <host> kernel: hid-generic 0003:0000:3825.016D: input,hidraw1: USB HID v1.11 Mouse [ USB OPTICAL MOUSE] on usb-0000:00:14.0-3.4.3/input0
+2026-12-10T17:47:27+01:00 <host> kernel: FAT-fs (sdb): Invalid FSINFO signature: 0x00000000, 0x00000000 (sector = 1)
+
+===== SUMMARY ===== [17:47:27]
+verdict=READ_UNSTABLE
+usb_present=yes
+usb_id=1de1:1101
+usb_manufacturer=ARTEK
+usb_product=UDISK
+usb_speed=480
+modeswitch_rule_matches=yes
+modeswitch_ran=yes
+override_rule_installed=yes
+rebind_done=no
+storage_driver_bound=yes
+block_device=/dev/sdb
+disk_size_bytes=1923072000
+disk_ro=0
+partitions=0
+fs_device=/dev/sdb
+fs_type=vfat
+read_pass1=ok
+read_errors=0
+read_mbs=6.67
+read_stable=no
+read_diff_chunks=1
+pass3_eq_pass1=0
+pass3_eq_pass2=1
+pass3_new=0
+diff_in_fat_area=0
+backup_file=none
+fsck_before=errors(rc=1)
+write_test=ok
+write_mbs=2.10
+readback_mbs=6.07
+readback_match=yes
+fsck_after=errors(rc=1)
+kernel_io_errors=0
+
+===== END ===== [17:47:27]
