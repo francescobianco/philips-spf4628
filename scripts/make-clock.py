@@ -186,9 +186,11 @@ code = b"".join([
          + P(" ") + ADD + native("sys_getYear") + ADD),
     setv("ah", native("sys_getAlarmHour")), setv("am", native("sys_getAlarmMin")),
     P("alarmTxt") + native("sys_getAlarmEnable") + NOT + IF(len(then_)) + then_ + else_ + SV,
-    b"\x00",
 ])
-loop = b"\x81\x02\x00" + struct.pack("<H", 0) + b"\x06\x00"      # gotoFrame(0); play()
+# One frame, never replayed (going back to frame 1 would rebuild every clip and
+# make the whole clock flash): _root.onEnterFrame = function () { update };
+func = b"\x9b" + struct.pack("<H", 1 + 2 + 2) + b"\x00" + struct.pack("<HH", 0, len(code)) + code
+main_code = var("_root") + P("onEnterFrame") + func + SM + P(0, "stop") + b"\x3d" + POP + b"\x00"
 stop = b"\x07\x00"
 
 
@@ -232,6 +234,8 @@ for d in range(1, 10):
 sprite.append(tag(0))
 tags.append(tag(39, struct.pack("<HH", 20, 10) + b"".join(sprite)))
 tags.append(stroke_shape(21, [dot(0, 62, 2.5), dot(0, 118, 2.5)], 6, WHITE, S))
+# a shape cannot be addressed from ActionScript: wrap the colon in a sprite
+tags.append(tag(39, struct.pack("<HH", 23, 1) + tag(26, bytes([0x02]) + struct.pack("<HH", 1, 21)) + tag(1) + tag(0)))
 tags.append(stroke_shape(22, [[("M", 0, 0), ("L", 466, 0)]], 1, GREY, 1))
 tags.append(font(30, "_sans"))
 t_date, p_date = edit_text(31, 0, 0, 520, 44, 30, 26, (200, 200, 196, 255), "dateTxt")
@@ -243,19 +247,18 @@ colon_x = LEFT + 2 * PITCH + 8
 sec_scale, sec_h = 0.30, DIG_H * 0.30
 tags += [
     place(10, 20, xs[0], TOP, "h1"), place(11, 20, xs[1], TOP, "h2"),
-    place(12, 21, colon_x, TOP, "colon"),
+    place(12, 23, colon_x, TOP, "colon"),
     place(13, 20, xs[2], TOP, "m1"), place(14, 20, xs[3], TOP, "m2"),
     place(15, 20, xs[3] + 122, round(TOP + DIG_H - sec_h), "s1", sec_scale, 0.55),
     place(16, 20, xs[3] + 122 + 36, round(TOP + DIG_H - sec_h), "s2", sec_scale, 0.55),
     place(20, 22, LEFT, TOP + DIG_H + 38),
     place(21, 31, LEFT - 2, TOP + DIG_H + 54, "dateField"),
     place(22, 32, LEFT, TOP + DIG_H + 98, "alarmField"),
-    tag(12, code), tag(1),
-    tag(12, loop), tag(1),
+    tag(12, main_code), tag(1),
     tag(0),
 ]
 
-body = rect(0, W * TW, 0, H * TW) + struct.pack("<HH", 12 << 8, 2) + b"".join(tags)
+body = rect(0, W * TW, 0, H * TW) + struct.pack("<HH", 12 << 8, 1) + b"".join(tags)
 swf = b"FWS" + bytes([8]) + struct.pack("<I", 8 + len(body)) + body
 out = Path(sys.argv[1]) if len(sys.argv) > 1 else \
     Path(__file__).resolve().parent.parent / "emulator" / "custom" / "sveglia.swf"

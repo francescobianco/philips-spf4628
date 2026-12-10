@@ -619,3 +619,9 @@ Vault privato: `github.com/francescobianco/philips-spf4628-vault`
   in File.
 - Prossimo passo verso la cornice: metterla al posto di un `CLOCKn.SWF`
   nell'area utente FAT16 (scrittura ADFU, dopo il collaudo del byte cambiato).
+- Correzione del lampeggio: dava fastidio che lampeggiasse tutta la sveglia.
+  - Le forme semplici (DefineShape) non sono indirizzabili da AS2, quindi
+    `colon._alpha` finiva sull'intero filmato: ora i due punti sono dentro
+    uno sprite.
+  - Niente più ciclo di due fotogrammi: tornare al fotogramma 1 ricrea tutti
+    i clip. Ora c'è un fotogramma solo con `_root.onEnterFrame`.
