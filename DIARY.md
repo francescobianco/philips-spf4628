@@ -316,6 +316,34 @@ ha resettato l'USB, e la cornice è tornata sana. Nel codice decompilato,
 `check_adfu_command` rifiuta il comando prima di agire se la direzione non torna.
 Da ora: blocco di sicurezza provato solo offline.
 
+### Firmware della SPF4628 copiato e verificato (21:11–21:20 UTC)
+
+`scripts/dump-firmware.sh` legge l'area nascosta con B0 0b/0a a blocchi
+di 32 settori (16 KiB: con 64 la cornice va in stall e il kernel la resetta).
+Due copie complete da 151 584 settori, zero settori illeggibili, 33 e 27
+riprese automatiche dopo reset USB sparsi a caso
+([1](logs/dump-20261210T211130Z.log) · [2](logs/dump-20261210T211623Z.log)).
+
+Contenuto: **non Linux** ma il sistema a moduli Actions (come i lettori MP3/MP4):
+intestazione LFI + tabella di **69 file 8.3** (`KINIT.BIN`, `SYSCFG.SYS`,
+`NAND648.DRV`, `FS.DRV`, `UDISK.APP`, `UPGRADE.DRV/APP`, `DECJPEG.DRV`,
+`CONFIG.APP`, `EASY.RES`, font `U16/U24.BIN`…), 19 298 settori = 9,4 MiB.
+Il codice è MIPS little-endian. Il firmware è presente in **tre copie**
+(settori 0, 22528, 61440). Checksum per file = somma a 32 bit di parole LE;
+intestazione = somma a 16 bit dei byte 0..509.
+
+**Il guasto visto da vicino:** la NAND contiene i dati giusti, ma ogni
+tanto una lettura restituisce dati sbagliati **senza errore**. Le due copie
+differiscono in 142 settori su 151 584. Nella prima, `U24.BIN` era sbagliato
+in copia 1 e 2: rilette, quelle zone coincidono con la copia buona.
+Nella seconda copia del firmware erano sbagliati anche `DECBUF.DRV` e `U16.BIN`, nella terza
+`CONFIG.APP`. È la causa dei glitch: la cornice carica dalla stessa NAND.
+
+`scripts/firmware-assemble.py` sceglie per ogni file una lettura con
+checksum giusto: ciascuna copia completa da sola dà 69/69 file verificati e le
+due immagini ricomposte sono identiche. Risultato: `SPF4628-fw1777-E1.06-verified.bin`
+(hash nel [manifest](firmware/MANIFEST.md)), solo in `firmware/originals/`.
+
 ## Prossimi passi concreti
 
 **Fisici (solo in ufficio, davanti alla cornice):**

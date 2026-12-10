@@ -1,0 +1,5 @@
+dump start 2026-12-10T21:09:46Z frame=1de1:1101 node=/dev/sg1 start=0 count=8 chunk=8
+output /home/francesco/Develop/_/philips-spf4628/firmware/originals/spf4628/lfi-20261210T210946Z.bin
+[22:09:46] 8/8 sectors (100%) 0 KiB/s eta 0s usb=1de1:1101 tur=ok
+dump end 2026-12-10T21:09:46Z status: OK
+copied 8 sectors (4096 bytes) sha256 322aa982b0af022e8eee5cc9b1d4402ed5fcb617ffa5ba65a30d878be754c916

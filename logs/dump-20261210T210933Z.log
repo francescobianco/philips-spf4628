@@ -1,0 +1,4 @@
+dump start 2026-12-10T21:09:33Z frame=1de1:1101 node=/dev/sg1 start=0 count=128 chunk=64
+output /home/francesco/Develop/_/philips-spf4628/firmware/originals/spf4628/lfi-20261210T210933Z.bin
+dump end 2026-12-10T21:09:33Z status: RDFW failed at sector 0: >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   Error 99 occurred, no data received 
+copied 0 sectors (0 bytes) sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

@@ -127,6 +127,13 @@ USB ID or stops answering; logs go to `logs/probe-*.log`.
   3 907 584 (~74 MiB hidden firmware area). **Never send `b0` with
   sub-command 0 (CDB[9..10]=0): it runs `nand_logical_update()` unchecked.**
 
+- **Firmware dumped (2026-12-10):** `scripts/dump-firmware.sh` reads the
+  hidden area via ADFU B0 0b/0a (32 sectors per command max), and
+  `scripts/firmware-assemble.py` rebuilds a checksum-verified image from the
+  three on-NAND copies. It is not Linux: the Actions DRV/APP module system with 69 files,
+  MIPS LE. Reads return wrong data silently ~1 in 1000 sectors (142 of
+  151 584 differed between two dumps): always verify per-file checksums.
+
 ## Next steps (resume here)
 
 1. Insert a known readable SD card. Confirm its capacity with

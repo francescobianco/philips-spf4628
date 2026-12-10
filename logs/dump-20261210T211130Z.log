@@ -1,0 +1,83 @@
+dump start 2026-12-10T21:11:30Z frame=1de1:1101 node=/dev/sg1 start=0 count=151584 chunk=32
+output /home/francesco/Develop/_/philips-spf4628/firmware/originals/spf4628/lfi-20261210T211130Z.bin
+[22:11:30] 32/151584 sectors (0%) 0 KiB/s eta 0s retries=0 bad=0 usb=1de1:1101 tur=ok
+[22:11:32] chunk at 1248 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:11:33] chunk at 1248 failed (try 2): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:11:35] 1600/151584 sectors (1%) 160 KiB/s eta 468s retries=2 bad=0 usb=1de1:1101 tur=ok
+[22:11:36] chunk at 2336 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:11:40] 4832/151584 sectors (3%) 241 KiB/s eta 304s retries=3 bad=0 usb=1de1:1101 tur=ok
+[22:11:45] 8960/151584 sectors (5%) 298 KiB/s eta 239s retries=3 bad=0 usb=1de1:1101 tur=ok
+[22:11:50] 13120/151584 sectors (8%) 328 KiB/s eta 211s retries=3 bad=0 usb=1de1:1101 tur=ok
+[22:11:51] chunk at 13824 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:11:55] 16096/151584 sectors (10%) 321 KiB/s eta 211s retries=4 bad=0 usb=1de1:1101 tur=ok
+[22:11:57] chunk at 17792 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   Error 99 occurred,
+[22:12:00] 19008/151584 sectors (12%) 316 KiB/s eta 209s retries=5 bad=0 usb=1de1:1101 tur=ok
+[22:12:05] 23488/151584 sectors (15%) 335 KiB/s eta 191s retries=5 bad=0 usb=1de1:1101 tur=ok
+[22:12:10] 27264/151584 sectors (17%) 340 KiB/s eta 182s retries=5 bad=0 usb=1de1:1101 tur=ok
+[22:12:15] 31200/151584 sectors (20%) 346 KiB/s eta 173s retries=5 bad=0 usb=1de1:1101 tur=ok
+[22:12:20] 35616/151584 sectors (23%) 356 KiB/s eta 162s retries=5 bad=0 usb=1de1:1101 tur=ok
+[22:12:21] chunk at 36416 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:12:25] 38624/151584 sectors (25%) 351 KiB/s eta 160s retries=6 bad=0 usb=1de1:1101 tur=ok
+[22:12:25] chunk at 38848 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:12:30] 41600/151584 sectors (27%) 346 KiB/s eta 158s retries=7 bad=0 usb=1de1:1101 tur=ok
+[22:12:30] chunk at 42016 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   Error 99 occurred,
+[22:12:35] 45184/151584 sectors (29%) 347 KiB/s eta 153s retries=8 bad=0 usb=1de1:1101 tur=ok
+[22:12:40] 48896/151584 sectors (32%) 349 KiB/s eta 147s retries=8 bad=0 usb=1de1:1101 tur=ok
+[22:12:42] chunk at 50240 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   Error 99 occurred,
+[22:12:43] chunk at 50592 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:12:44] chunk at 50624 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:12:46] 50656/151584 sectors (33%) 333 KiB/s eta 151s retries=11 bad=0 usb=1de1:1101 tur=ok
+[22:12:51] 54624/151584 sectors (36%) 337 KiB/s eta 143s retries=11 bad=0 usb=1de1:1101 tur=ok
+[22:12:54] chunk at 56992 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   Error 99 occurred,
+[22:12:56] 57536/151584 sectors (37%) 334 KiB/s eta 140s retries=12 bad=0 usb=1de1:1101 tur=ok
+[22:13:01] 61376/151584 sectors (40%) 337 KiB/s eta 133s retries=12 bad=0 usb=1de1:1101 tur=ok
+[22:13:05] chunk at 65344 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:13:06] 65376/151584 sectors (43%) 340 KiB/s eta 126s retries=13 bad=0 usb=1de1:1101 tur=ok
+[22:13:08] chunk at 66880 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   Error 99 occurred,
+[22:13:11] chunk at 67840 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   Error 99 occurred,
+[22:13:12] 67872/151584 sectors (44%) 332 KiB/s eta 126s retries=15 bad=0 usb=1de1:1101 tur=ok
+[22:13:17] 72544/151584 sectors (47%) 338 KiB/s eta 116s retries=15 bad=0 usb=1de1:1101 tur=ok
+[22:13:18] chunk at 73248 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   Error 99 occurred,
+[22:13:22] 75456/151584 sectors (49%) 336 KiB/s eta 113s retries=16 bad=0 usb=1de1:1101 tur=ok
+[22:13:27] 79328/151584 sectors (52%) 339 KiB/s eta 106s retries=16 bad=0 usb=1de1:1101 tur=ok
+[22:13:32] 83296/151584 sectors (54%) 341 KiB/s eta 100s retries=16 bad=0 usb=1de1:1101 tur=ok
+[22:13:32] chunk at 83616 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:13:34] chunk at 84736 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:13:37] 85664/151584 sectors (56%) 337 KiB/s eta 97s retries=18 bad=0 usb=1de1:1101 tur=ok
+[22:13:42] 89760/151584 sectors (59%) 340 KiB/s eta 90s retries=18 bad=0 usb=1de1:1101 tur=ok
+[22:13:47] 93696/151584 sectors (61%) 341 KiB/s eta 84s retries=18 bad=0 usb=1de1:1101 tur=ok
+[22:13:51] chunk at 96832 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:13:52] 96864/151584 sectors (63%) 341 KiB/s eta 80s retries=19 bad=0 usb=1de1:1101 tur=ok
+[22:13:55] chunk at 98720 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:13:56] chunk at 98752 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   Error 99 occurred,
+[22:13:57] 98784/151584 sectors (65%) 336 KiB/s eta 78s retries=21 bad=0 usb=1de1:1101 tur=ok
+[22:13:58] chunk at 99712 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   Error 99 occurred,
+[22:14:02] 101728/151584 sectors (67%) 334 KiB/s eta 74s retries=22 bad=0 usb=1de1:1101 tur=ok
+[22:14:07] 106144/151584 sectors (70%) 338 KiB/s eta 67s retries=22 bad=0 usb=1de1:1101 tur=ok
+[22:14:12] 109696/151584 sectors (72%) 338 KiB/s eta 61s retries=22 bad=0 usb=1de1:1101 tur=ok
+[22:14:17] 114272/151584 sectors (75%) 342 KiB/s eta 54s retries=22 bad=0 usb=1de1:1101 tur=ok
+[22:14:17] chunk at 114368 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:14:20] chunk at 115648 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   Error 99 occurred,
+[22:14:22] 116320/151584 sectors (76%) 338 KiB/s eta 52s retries=24 bad=0 usb=1de1:1101 tur=ok
+[22:14:22] chunk at 116512 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   Error 99 occurred,
+[22:14:27] 119296/151584 sectors (78%) 336 KiB/s eta 48s retries=25 bad=0 usb=1de1:1101 tur=ok
+[22:14:32] 123456/151584 sectors (81%) 339 KiB/s eta 41s retries=25 bad=0 usb=1de1:1101 tur=ok
+[22:14:37] 127776/151584 sectors (84%) 341 KiB/s eta 34s retries=25 bad=0 usb=1de1:1101 tur=ok
+[22:14:41] chunk at 131360 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:14:43] 131392/151584 sectors (86%) 340 KiB/s eta 29s retries=26 bad=0 usb=1de1:1101 tur=ok
+[22:14:43] chunk at 131808 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:14:46] chunk at 132960 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:14:48] 133536/151584 sectors (88%) 337 KiB/s eta 26s retries=28 bad=0 usb=1de1:1101 tur=ok
+[22:14:51] chunk at 136032 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   Error 99 occurred,
+[22:14:53] 136672/151584 sectors (90%) 336 KiB/s eta 22s retries=29 bad=0 usb=1de1:1101 tur=ok
+[22:14:54] chunk at 137376 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:14:58] 139360/151584 sectors (91%) 335 KiB/s eta 18s retries=30 bad=0 usb=1de1:1101 tur=ok
+[22:15:03] 143488/151584 sectors (94%) 336 KiB/s eta 12s retries=30 bad=0 usb=1de1:1101 tur=ok
+[22:15:04] chunk at 145184 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:15:07] chunk at 146784 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:15:08] 146816/151584 sectors (96%) 336 KiB/s eta 7s retries=32 bad=0 usb=1de1:1101 tur=ok
+[22:15:09] chunk at 147840 failed (try 1): >>> transport error: Host_status=0x07 [DID_ERROR] Driver_status=0x00 [DRIVER_OK]  SCSI Status: Good   
+[22:15:13] 149568/151584 sectors (98%) 335 KiB/s eta 3s retries=33 bad=0 usb=1de1:1101 tur=ok
+[22:15:15] 151584/151584 sectors (100%) 336 KiB/s eta 0s retries=33 bad=0 usb=1de1:1101 tur=ok
+dump end 2026-12-10T21:15:15Z status: OK
+copied 151584 sectors (77611008 bytes) retries=33 unreadable=0 sha256 79fe0c2c941be94995a2c5ed00f9e5f1ad98e732f62f51716958e2f50c8a7e92
