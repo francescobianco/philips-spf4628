@@ -8,6 +8,7 @@ backups/.emulator-key (git-ignored) and printed at start.
 Usage: emulator-server.py DIR HOST PORT KEYFILE
 """
 import http.server
+import os
 import secrets
 import sys
 from http.cookies import SimpleCookie
@@ -38,6 +39,24 @@ class H(http.server.SimpleHTTPRequestHandler):
             self.send_header("Set-Cookie", f"spfk={KEY}; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000")
             self.send_header("Location", "/"); self.end_headers(); return
         super().do_GET()
+
+    def translate_path(self, path):
+        """The frame's FAT is case-insensitive and the UI asks for 'play.swf'
+        while the file is PLAY.SWF: resolve each path part ignoring case."""
+        real = super().translate_path(path)
+        if os.path.exists(real):
+            return real
+        base = os.path.abspath(root)
+        cur = base
+        for part in os.path.relpath(real, base).split(os.sep):
+            try:
+                hit = next((n for n in os.listdir(cur) if n.lower() == part.lower()), None)
+            except OSError:
+                return real
+            if hit is None:
+                return real
+            cur = os.path.join(cur, hit)
+        return cur
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")

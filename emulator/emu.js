@@ -67,15 +67,83 @@ const impl = {
   sys_getDiskSpace: () => 1923072, sys_getDiskSpaceLeft: () => 1500000,
   sys_getstringdispwidth: (s, size) => Math.round(String(s ?? "").length * (Number(size) || 20) * 0.55),
   sys_getchardispwidth: (c, size) => Math.round((Number(size) || 20) * 0.55),
-  locale_loadString: (id) => String(id ?? "").replace(/^IDS_/, ""),
+  locale_loadString: (id) => {
+    // the main menu draws "Settings" last: then replay the keys a view asked for
+    if (id === "IDS_Settings" && S.menuKeys) {
+      const ks = S.menuKeys; S.menuKeys = null;
+      ks.forEach((k, i) => setTimeout(() => sendKey(k), 1500 + i * 600));
+    }
+    return String(id ?? "").replace(/^IDS_/, "");
+  },
   locale_getstringByteLen: (s) => String(s ?? "").length,
   locale_loadLanguage: () => 1,
-  pe_Open: (p) => { S.pePath = p; return 1; },
-  pe_Show: () => { const u = assetUrl(S.pePath); if (u) setBg(u); return 1; },
-  pe_Close: () => 1,
-  pe_GetClockEnable: () => 1,
+  // --- photo engine: decodes a JPEG and draws it under the Flash layer.
+  // Decoded status as the UI tests it: -2 not yet, 0 ok, -1 error.
+  pe_Open: (p) => { S.pePath = p; S.peErr = -2; preload(p); return 0; },
+  pe_Show: () => { showPhoto(S.pePath); return 0; },
+  // pe_Rotate(path, angle) is how PLAY.SWF starts decoding a photo: the engine
+  // then draws it by itself; the UI polls GetDecodedErr(path) until it is 0
+  pe_Rotate: (p, ang) => { S.pePath = p; S.peRot = Number(ang) || 0; preload(p); showPhoto(p); return 0; },
+  pe_GetDecodedErr: (p) => (p === undefined ? S.peErr : pathStatus(p)),
+  pe_GetStatus: () => S.peErr,
+  pe_GetState: () => 1,
+  pe_StopDecode: () => 0, pe_Close: () => 0,
+  pe_GetPlayRatio: () => 0, pe_SetPlayRatio: () => 0,
+  pe_GetSlideShowTime: () => S.slideTime, pe_SetSlideShowTime: (v) => { S.slideTime = Number(v); return 0; },
+  pe_GetSlideShowEffect: () => 0, pe_GetRotation: () => 0, pe_GetOrientate: () => 0,
+  pe_GetClockEnable: () => 1, pe_GetMusicEnable: () => 0,
   fs_checkFileExist: (p) => (assetUrl(p) ? 1 : 0),
+  // --- media library: the photo disk's catalogue, here the owner's photos
+  sys_media2Disk: () => 0,
+  sys_checkCardStatus: () => 0, sys_checkUsbStatus: () => 0, sys_checkCFStatus: () => 0,
+  ml_openDB: () => 0, ml_closeDB: () => 0, ml_disableDB: () => 0, ml_updateDB: () => 0,
+  ml_getDBCreateStatus: () => 1,
+  ml_openView: () => 0,
+  ml_getNum: () => photos.length,
+  ml_GetAlbumNum: () => 0,
+  ml_getInfo: (a, b) => mlInfo(a, b),
 };
+S.peErr = -2; S.slideTime = 0;   // index into PLAY.SWF interval_time: 0=5 s, 1=10 s, 2=30 s, 3=1 min, 4=5 min, 5=30 min ...
+// ML_CMD_*: 0 size, 1 date, 2 time, 3 path, 4 long name, 5 width, 6 height, 7 pic date, 8 pic time, 9 tag
+const dims = new Map();
+function mlInfo(a, b) {
+  const cmd = Number(a), idx = Number(b);          // ml_getInfo(cmd, index), seen in the call log
+  const p = photos[idx]; if (!p) return "";
+  const d = dims.get(p) || [800, 600];
+  switch (cmd) {
+    case 3: return "D:\\" + p.replace(/\//g, "\\");
+    case 4: return p.split("/").pop();
+    case 5: return d[0];
+    case 6: return d[1];
+    case 1: case 7: return "2026/12/10";
+    case 2: case 8: return "12:00:00";
+    case 0: return 1000000;
+    default: return 0;
+  }
+}
+const cache = new Map();
+// GetDecodedErr(path) is polled until it stops answering -2 (not decoded yet)
+function pathStatus(p) {
+  const u = assetUrl(p); if (!u) return -1;
+  let img = cache.get(u);
+  if (!img) { preload(p); img = cache.get(u); }
+  return img.complete ? (img.naturalWidth ? 0 : -1) : -2;
+}
+function preload(p) {
+  const u = assetUrl(p); if (!u) { S.peErr = -1; return; }
+  let img = cache.get(u);
+  if (!img) { img = new Image(); img.src = u; cache.set(u, img); }
+  const done = () => { S.peErr = 0; dims.set(decodeURI(u.replace(/^photos\//, "")), [img.naturalWidth, img.naturalHeight]); };
+  if (img.complete && img.naturalWidth) done();
+  else { img.onload = done; img.onerror = () => { S.peErr = -1; }; }
+}
+function showPhoto(p) {
+  const u = assetUrl(p); if (!u) return;
+  const b = $("bg");
+  b.style.objectFit = u.startsWith("photos/") ? "contain" : "cover";
+  b.style.opacity = 0;
+  setTimeout(() => { setBg(u); b.style.transform = S.peRot ? `rotate(${S.peRot * 90}deg)` : ""; b.style.opacity = 1; }, 150);
+}
 const quietRe = /^sys_get(Year|Month|Day|Week|Hour|Min|Second|ClockMode|Hour24To12|NianYueRi)$/;
 
 // --- call log
@@ -121,8 +189,9 @@ function load() {
   const box = $("player"); box.innerHTML = "";
   const ruffle = window.RufflePlayer.newest();
   player = ruffle.createPlayer();
-  player.traceObserver = (msg) => log("", String(msg), null, true, "trace");
+  const onTrace = (msg) => log("", String(msg), null, true, "trace");
   box.appendChild(player);
+  player.traceObserver = onTrace;
   player.load({
     url: "shim.swf",                   // defines _global.ExternalInterface, then loads swf
     parameters: { swf },
@@ -137,7 +206,8 @@ function load() {
     contextMenu: "off",
     logLevel: "warn",
     publicPath: "ruffle/",
-  }).catch((e) => log("ruffle.load", [String(e)], null, false));
+  }).then(() => { player.traceObserver = onTrace; })   // the instance exists only now
+    .catch((e) => log("ruffle.load", [String(e)], null, false));
   localStorage.setItem("spf4628.swf", swf);
 }
 
@@ -193,7 +263,11 @@ async function main() {
   } catch (e) { /* no key: no photos */ }
   $("nphotos").textContent = photos.length ? `${photos.length} foto vere dal backup` : "foto non disponibili (serve la chiave d'accesso)";
   document.querySelectorAll("#views button").forEach((b) => b.onclick = () => {
-    const v = b.dataset.swf === "CLOCK" ? `CLOCK${S.clockIndex}.SWF` : b.dataset.swf;
+    let v = b.dataset.swf === "CLOCK" ? `CLOCK${S.clockIndex}.SWF` : b.dataset.swf;
+    // the slideshow and the browser need MAIN.SWF as parent (MainSWF.*):
+    // open the main menu and press the joystick as the owner would
+    const via = { "PLAY.SWF": ["Enter"], "BROWSE.SWF": ["ArrowLeft", "Enter"] }[v];
+    if (via) { S.menuKeys = via; v = "MAIN.SWF"; }
     $("swf").value = v; $("bgsel").value = ""; load();
     document.querySelectorAll("#views button").forEach((x) => x.classList.toggle("on", x === b));
   });
@@ -223,3 +297,32 @@ async function main() {
   load();
 }
 main();
+
+// --- the frame's controls: a 4-way joystick with a centre click, and a key on top.
+// Arrows and Enter are the standard Flash key codes the UI tests (37-40, 13).
+// The top key is mapped to Escape (27), which MAIN.SWF handles as its home/back
+// hotkey; to be checked against the real frame.
+const KEYS = {
+  ArrowUp: ["ArrowUp", "ArrowUp"], ArrowDown: ["ArrowDown", "ArrowDown"],
+  ArrowLeft: ["ArrowLeft", "ArrowLeft"], ArrowRight: ["ArrowRight", "ArrowRight"],
+  Enter: ["Enter", "Enter"], power: ["Escape", "Escape"],
+};
+function sendKey(k) {
+  const [key, code] = KEYS[k] || []; if (!player || !key) return;
+  player.focus();
+  for (const type of ["keydown", "keyup"]) {
+    const ev = new KeyboardEvent(type, { key, code, bubbles: true, cancelable: true });
+    player.dispatchEvent(ev);
+  }
+  const b = document.querySelector(`#pad [data-k="${k}"]`);
+  if (b) { b.classList.add("hit"); setTimeout(() => b.classList.remove("hit"), 150); }
+}
+document.querySelectorAll("#pad [data-k]").forEach((b) => b.addEventListener("click", () => sendKey(b.dataset.k)));
+window.addEventListener("keydown", (e) => {
+  if (!e.isTrusted) return;            // our own synthetic events
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || "")) return;
+  const k = e.key === " " ? "power" : KEYS[e.key] ? e.key : null;
+  if (!k) return;
+  e.preventDefault(); e.stopPropagation();
+  sendKey(k);
+}, true);

@@ -20,7 +20,7 @@
   #stage > img.photo { width:100%; display:block; user-select:none; }
   #screen { position:absolute; left:0; top:0; width:800px; height:600px; transform-origin:0 0; background:#000; overflow:hidden; }
   #screen > * { position:absolute; inset:0; width:800px; height:600px; }
-  #bg { object-fit:cover; }
+  #bg { object-fit:cover; background:#000; transition:opacity .4s; }
   #player ruffle-player, #player ruffle-embed { width:800px; height:600px; display:block; }
   #glass { pointer-events:none; background:linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,0) 40%); }
   aside { display:flex; flex-direction:column; gap:14px; min-width:0; border-left:1px solid var(--line); padding:16px 20px; overflow-y:auto; overflow-x:hidden; }
@@ -35,6 +35,13 @@
   #log { height:260px; overflow:auto; font:11.5px/1.4 ui-monospace, monospace; color:#555; background:#fafafa; border-radius:6px; padding:8px; white-space:pre-wrap; }
   #log .u { color:#c4661f; } #log .t { color:var(--mut); }
   .note { color:var(--mut); font-size:12px; margin:6px 0 0; }
+  #pad { display:flex; flex-direction:column; align-items:center; gap:10px; padding:4px 0; }
+  #pad .pw { width:54px; height:22px; border-radius:11px; padding:0; font-size:13px; line-height:1; }
+  .joy { position:relative; width:132px; height:132px; border-radius:50%; background:#f3f3f2; box-shadow:inset 0 1px 3px rgba(0,0,0,.12); }
+  .joy button { position:absolute; width:40px; height:40px; border-radius:50%; padding:0; font-size:13px; color:#555; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.12); }
+  .joy .u { left:46px; top:4px; } .joy .d { left:46px; bottom:4px; } .joy .l { left:4px; top:46px; } .joy .r { right:4px; top:46px; }
+  .joy .ok { left:43px; top:43px; width:46px; height:46px; font-size:12px; font-weight:600; }
+  #pad button.hit, #pad button:active { border-color:var(--acc); color:var(--acc); }
   #views { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
   #views button { text-align:left; padding:7px 10px; }
   #views button.on { border-color:var(--acc); color:var(--acc); }
@@ -59,6 +66,20 @@
   </div>
   </div>
   <aside>
+    <fieldset>
+      <legend>Comandi della cornice</legend>
+      <div id="pad">
+        <button class="pw" data-k="power" title="Tasto sopra la cornice (spazio)">⏻</button>
+        <div class="joy">
+          <button class="u" data-k="ArrowUp" title="Su (freccia)">▲</button>
+          <button class="l" data-k="ArrowLeft" title="Sinistra (freccia)">◀</button>
+          <button class="ok" data-k="Enter" title="Clic centrale (Invio)">OK</button>
+          <button class="r" data-k="ArrowRight" title="Destra (freccia)">▶</button>
+          <button class="d" data-k="ArrowDown" title="Giù (freccia)">▼</button>
+        </div>
+        <p class="note">Tastiera: frecce = joystick, Invio = clic centrale, spazio = tasto sopra.</p>
+      </div>
+    </fieldset>
     <fieldset>
       <legend>Viste</legend>
       <div id="views">

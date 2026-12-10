@@ -532,3 +532,30 @@ i testi sono i nomi `IDS_*` senza prefisso finché non decodifichiamo `FUI.RES`.
 
 Repo pubblica: `github.com/francescobianco/philips-spf4628`
 Vault privato: `github.com/francescobianco/philips-spf4628-vault`
+
+### 2026-12-10 notte — Emulatore: presentazione con le foto vere e joystick
+
+- **Comandi della cornice** nel pannello: joystick a 4 direzioni con clic
+  centrale e tasto sopra. Tastiera: frecce, Invio = clic centrale,
+  spazio = tasto sopra. Codici Flash usati dall'interfaccia: 37-40 frecce,
+  13 Invio. Il tasto sopra per ora è Esc (27), che MAIN.SWF tratta come
+  tasto casa/indietro: da verificare sulla cornice vera.
+- L'interfaccia chiede i file in minuscolo (`play.swf`, `mainmenu_cc.swf`)
+  ma sulla FAT sono `PLAY.SWF`: il server ora cerca i nomi senza
+  distinguere maiuscole e minuscole. Così MAIN.SWF carica davvero il menu.
+- PLAY.SWF funziona solo dentro MAIN.SWF (usa `MainSWF.*`). I bottoni
+  Presentazione e Sfoglia foto aprono il menu e premono il joystick.
+- Funzioni native ricavate dal registro delle chiamate:
+  - `ml_getInfo(cmd, indice)`: con cmd 3 restituisce il percorso `D:\...`;
+  - `pe_Rotate(percorso, angolo)` avvia la decodifica e la foto viene
+    disegnata;
+  - `pe_GetDecodedErr(percorso)` viene interrogata finché vale -2;
+    0 vuol dire pronta.
+- `pe_GetSlideShowTime` restituisce un **indice** nella tabella
+  `interval_time` = [5, 10, 30, 60, 300, 1800, 3600, 14400, 43200,
+  86400, 0] secondi: 5 voleva dire mezz'ora.
+- Il trace observer di Ruffle va impostato dopo `load()`: ora le `trace`
+  della UI finiscono nel registro (utili: `sta1 =`, `pause slide`, ...).
+- Risultato: le 55 foto del backup scorrono ogni ~5 s nella presentazione
+  originale. OK durante la presentazione la mette in pausa (come sulla
+  cornice).
