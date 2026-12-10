@@ -470,6 +470,28 @@ lancette restano a 12:00 perché il loro `onEnterFrame` parte solo con un'inizia
 che probabilmente fa `MAIN.SWF`/il firmware (serve disassemblare l'AVM1, per esempio con ffdec);
 i testi sono i nomi `IDS_*` senza prefisso finché non decodifichiamo `FUI.RES`.
 
+### Emulatore: lancette vive, viste e foto vere (2026-12-10, 23:15 UTC)
+
+- **Perché le chiamate di sistema non partivano**: i wrapper `Actions.SystemInfo.*` chiamano
+  `ExternalInterface` con il nome nudo, che il player della cornice rende globale e Ruffle no.
+  Funzionavano solo i testi, perché `Locale` usa `flash.external.ExternalInterface`.
+  Soluzione: `emulator/shim.swf` (159 byte, generato da `scripts/make-shim.py`) esegue
+  `_global.ExternalInterface = flash.external.ExternalInterface` e poi carica la schermata.
+  **Ora le lancette segnano l'ora vera**, e partono anche le chiamate di menu e media library.
+- Barra laterale: sezione **Viste** con sei pulsanti (menu principale, orologio, presentazione,
+  sfoglia foto, promemoria, impostazioni).
+- **Foto vere**: `scripts/fat-extract.py` ora legge anche FAT32 (con `mmap` e `--only jpg,jpeg`).
+  Ha estratto 55 foto dal backup in `backups/photos/<stamp>/` (fuori da git).
+  `scripts/emulator-server.py` le serve **solo con la chiave d'accesso**
+  (`backups/.emulator-key`, stampata all'avvio: aprire `http://HOST:12080/?k=CHIAVE`
+  una volta, poi resta un cookie). Il resto della pagina è libero.
+- **Da fare domani**: le viste presentazione/sfoglia chiamano la media library
+  (`ml_openDB`, `ml_openView(1,0)`, `ml_getNum` → oggi 0, `ml_GetAlbumNum`…): va simulata
+  restituendo le 55 foto, e `pe_Open`/`pe_Show` devono disegnarle sotto il Flash. Restano da
+  trovare i codici dei tasti della cornice (`sys_check_gpio` viene interrogato di continuo:
+  probabilmente è da lì che legge i pulsanti) e da decodificare `FUI.RES` per i testi.
+  Avvio: `HOST=192.168.144.10 make emulator`.
+
 ## Prossimi passi concreti
 
 **Fisici (solo in ufficio, davanti alla cornice):**

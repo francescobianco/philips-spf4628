@@ -45,3 +45,5 @@ emulator/ruffle
 emulator/assets
 emulator/assets-index.json
 emulator/photo
+emulator/photos
+emulator/photos-index.json

@@ -14,13 +14,18 @@ const S = {
 };
 let assets = [];        // relative paths of the frame's UI files (assets-index.json)
 const lower = new Map();
+let photos = [];        // the owner's photos (photos-index.json, needs the access key)
+const plower = new Map();
 
 // --- path mapping: "C:\\clock\\00.jpg" -> "assets/CLOCK/00.JPG"
+// C: is the hidden UI disk; any other drive is the photo disk (or a card)
 function assetUrl(p) {
   if (!p) return null;
-  let rel = String(p).replace(/^[a-zA-Z]:/, "").replace(/\\/g, "/").replace(/^\/+/, "");
-  const hit = lower.get(rel.toLowerCase());
-  return hit ? "assets/" + hit : null;
+  const s = String(p), drive = (/^([a-zA-Z]):/.exec(s) || [])[1];
+  const rel = s.replace(/^[a-zA-Z]:/, "").replace(/\\/g, "/").replace(/^\/+/, "").toLowerCase();
+  if (!drive || drive.toUpperCase() === "C") { const hit = lower.get(rel); if (hit) return "assets/" + hit; }
+  const ph = plower.get(rel) || [...plower.entries()].find(([k]) => k.endsWith("/" + rel.split("/").pop()))?.[1];
+  return ph ? "photos/" + encodeURI(ph) : null;
 }
 
 // --- time
@@ -119,7 +124,8 @@ function load() {
   player.traceObserver = (msg) => log("", String(msg), null, true, "trace");
   box.appendChild(player);
   player.load({
-    url: "assets/" + swf,
+    url: "shim.swf",                   // defines _global.ExternalInterface, then loads swf
+    parameters: { swf },
     base: "assets/",
     allowScriptAccess: true,
     wmode: "transparent",
@@ -181,6 +187,16 @@ async function main() {
   Object.keys(impl).forEach((n) => { if (!window[n]) define(n); });
   assets = await (await fetch("assets-index.json")).json();
   assets.forEach((p) => lower.set(p.toLowerCase(), p));
+  try {
+    const r = await fetch("photos-index.json");
+    if (r.ok) { photos = await r.json(); photos.forEach((p) => plower.set(p.toLowerCase(), p)); }
+  } catch (e) { /* no key: no photos */ }
+  $("nphotos").textContent = photos.length ? `${photos.length} foto vere dal backup` : "foto non disponibili (serve la chiave d'accesso)";
+  document.querySelectorAll("#views button").forEach((b) => b.onclick = () => {
+    const v = b.dataset.swf === "CLOCK" ? `CLOCK${S.clockIndex}.SWF` : b.dataset.swf;
+    $("swf").value = v; $("bgsel").value = ""; load();
+    document.querySelectorAll("#views button").forEach((x) => x.classList.toggle("on", x === b));
+  });
   const swfs = assets.filter((p) => /\.swf$/i.test(p) && !p.includes("/"))
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
   for (const s of swfs) $("swf").add(new Option(s, s));

@@ -23,7 +23,8 @@
   #bg { object-fit:cover; }
   #player ruffle-player, #player ruffle-embed { width:800px; height:600px; display:block; }
   #glass { pointer-events:none; background:linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,0) 40%); }
-  aside { display:flex; flex-direction:column; gap:14px; min-width:0; border-left:1px solid var(--line); padding:16px 20px; overflow-y:auto; }
+  aside { display:flex; flex-direction:column; gap:14px; min-width:0; border-left:1px solid var(--line); padding:16px 20px; overflow-y:auto; overflow-x:hidden; }
+  #log { word-break:break-all; }
   fieldset { border:0; border-top:1px solid var(--line); padding:12px 0 4px; margin:0; }
   legend { color:var(--mut); font-size:11px; letter-spacing:.06em; text-transform:uppercase; padding:0 8px 0 0; }
   label { display:flex; gap:8px; align-items:center; margin:4px 0; }
@@ -33,7 +34,10 @@
   button:hover { border-color:var(--acc); }
   #log { height:260px; overflow:auto; font:11.5px/1.4 ui-monospace, monospace; color:#555; background:#fafafa; border-radius:6px; padding:8px; white-space:pre-wrap; }
   #log .u { color:#c4661f; } #log .t { color:var(--mut); }
-  .note { color:var(--mut); font-size:12px; }
+  .note { color:var(--mut); font-size:12px; margin:6px 0 0; }
+  #views { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  #views button { text-align:left; padding:7px 10px; }
+  #views button.on { border-color:var(--acc); color:var(--acc); }
   @media (max-width: 1000px) { body { overflow:auto; } main { grid-template-columns:1fr; } aside { border-left:0; border-top:1px solid var(--line); } #stage { width:100%; } }
 </style>
 </head>
@@ -55,6 +59,18 @@
   </div>
   </div>
   <aside>
+    <fieldset>
+      <legend>Viste</legend>
+      <div id="views">
+        <button data-swf="MAIN.SWF">Menu principale</button>
+        <button data-swf="CLOCK">Orologio</button>
+        <button data-swf="PLAY.SWF">Presentazione</button>
+        <button data-swf="BROWSE.SWF">Sfoglia foto</button>
+        <button data-swf="EVENT.SWF">Promemoria</button>
+        <button data-swf="SETTING.SWF">Impostazioni</button>
+      </div>
+      <p class="note" id="nphotos"></p>
+    </fieldset>
     <fieldset>
       <legend>Schermata</legend>
       <label>File <select id="swf"></select></label>
