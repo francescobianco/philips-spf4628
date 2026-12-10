@@ -47,10 +47,27 @@ for s in /sys/class/scsi_generic/* /sys/block/sd*; do
 done
 sudo udevadm trigger --action=change "${NODES[@]}"
 sudo udevadm settle
+# If usb_modeswitch detached the storage driver earlier (before the rule
+# was in place), bind it again so the frame's disks come back.
+for i in "$FRAME"/"$(basename "$FRAME")":*; do
+    [ -d "$i" ] && [ "$(cat "$i/bInterfaceClass")" = 08 ] && [ ! -e "$i/driver" ] || continue
+    echo "  storage interface $(basename "$i") has no driver: binding usb-storage"
+    sudo modprobe usb-storage
+    echo "$(basename "$i")" | sudo tee /sys/bus/usb/drivers/usb-storage/bind >/dev/null
+    for _ in $(seq 1 20); do ls -d "$i"/host*/target*/*/block/sd* >/dev/null 2>&1 && break; sleep 1; done
+    sudo udevadm settle
+done
+# Disks and sg nodes may have just appeared: collect them now.
+NODES=("$FRAME")
+for s in /sys/class/scsi_generic/* /sys/block/sd*; do
+    [ -e "$s" ] || continue
+    case "$(readlink -f "$s")" in "$FRAME"/*) NODES+=("$(readlink -f "$s")") ;; esac
+done
 
 echo "== 4. access check (as $(id -un), no sudo)"
 dev="/dev/bus/usb/$(printf %03d "$(cat "$FRAME/busnum")")/$(printf %03d "$(cat "$FRAME/devnum")")"
 [ -w "$dev" ] && ok "USB device $dev" || ko "USB device $dev not writable"
+[ ${#NODES[@]} -gt 1 ] || ko "no disk or SCSI node from the frame (storage driver not bound)"
 for n in "${NODES[@]:1}"; do
     node="/dev/$(basename "$n")"
     model=$(cat "$n/device/model" 2>/dev/null | sed 's/ *$//')
